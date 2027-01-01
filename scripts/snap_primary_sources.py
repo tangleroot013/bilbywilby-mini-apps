@@ -7,6 +7,7 @@ Stdlib-only. Outputs:
   data-pond/pdf/sources/<ID>.pdf
   data-pond/snaps/INDEX.json
 """
+
 from __future__ import annotations
 
 import importlib.util
@@ -20,7 +21,9 @@ PDF_SOURCES = POND / "pdf" / "sources"
 
 
 def load_exporter():
-    spec = importlib.util.spec_from_file_location("export_data_pond_pdfs", ROOT / "scripts" / "export_data_pond_pdfs.py")
+    spec = importlib.util.spec_from_file_location(
+        "export_data_pond_pdfs", ROOT / "scripts" / "export_data_pond_pdfs.py"
+    )
     mod = importlib.util.module_from_spec(spec)
     assert spec and spec.loader
     spec.loader.exec_module(mod)
@@ -43,7 +46,7 @@ def main() -> None:
             layman = {"summary": layman}
         layman_lines = []
         for k, v in layman.items():
-            label = k.replace('_', ' ').strip().capitalize()
+            label = k.replace("_", " ").strip().capitalize()
             layman_lines.append(f"- **{label}:** {v}")
         layman_text = " ".join(str(v) for v in layman.values()) if layman else ""
 
@@ -61,18 +64,20 @@ def main() -> None:
             "laymans_terms": layman,
             "source_record": s,
         }
-        (SNAPS / f"{sid}.json").write_text(json.dumps(snap, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        (SNAPS / f"{sid}.json").write_text(
+            json.dumps(snap, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
 
         md = [
             f"# {sid} — Primary Source Snap",
             "",
-            f"- **Title:** {s.get('title','')}",
-            f"- **Author/Publisher:** {s.get('author','')}",
-            f"- **Year/Date:** {s.get('year','')}",
-            f"- **Category:** {s.get('category','')}",
-            f"- **Site:** {s.get('site','')}",
-            f"- **URL:** {s.get('url','')}",
-            f"- **Snap verified:** 2026-12-25",
+            f"- **Title:** {s.get('title', '')}",
+            f"- **Author/Publisher:** {s.get('author', '')}",
+            f"- **Year/Date:** {s.get('year', '')}",
+            f"- **Category:** {s.get('category', '')}",
+            f"- **Site:** {s.get('site', '')}",
+            f"- **URL:** {s.get('url', '')}",
+            "- **Snap verified:** 2026-12-25",
             "",
             "## APA 7th Reference",
             "",
@@ -90,9 +95,15 @@ def main() -> None:
         ]
         (SNAPS / f"{sid}.md").write_text("\n".join(md), encoding="utf-8")
 
-        doc = exp.PDFDoc(title=f"Keystone Health — {sid} Primary Source Snap", footer_label=f"{sid} | APA 7th | Primary Source Snap")
-        doc.add_title(f"{sid}: {s.get('title','')}")
-        doc.add_paragraph("Keystone Health Primary Source Snap. Print-ready evidence record for a single primary source.", size=9.5)
+        doc = exp.PDFDoc(
+            title=f"Keystone Health — {sid} Primary Source Snap",
+            footer_label=f"{sid} | APA 7th | Primary Source Snap",
+        )
+        doc.add_title(f"{sid}: {s.get('title', '')}")
+        doc.add_paragraph(
+            "Keystone Health Primary Source Snap. Print-ready evidence record for a single primary source.",
+            size=9.5,
+        )
         doc.add_heading("Source Metadata", 1)
         for label, val in [
             ("Author/Publisher", s.get("author", "")),
@@ -108,7 +119,7 @@ def main() -> None:
         doc.add_paragraph(apa, size=9.5)
         doc.add_heading("Plain-language summary", 1)
         for k, v in layman.items():
-            label = k.replace('_', ' ').strip().capitalize()
+            label = k.replace("_", " ").strip().capitalize()
             doc.add_paragraph(f"{label}: {v}", size=9.5)
         doc.add_heading("Why this source is in Keystone Health", 1)
         doc.add_paragraph(
@@ -118,9 +129,21 @@ def main() -> None:
         )
         doc.save(PDF_SOURCES / f"{sid}.pdf")
 
-        index.append({"id": sid, "title": s.get("title"), "url": url, "apa_7th": apa, "pdf": f"data-pond/pdf/sources/{sid}.pdf", "snap": f"data-pond/snaps/{sid}.json"})
+        index.append(
+            {
+                "id": sid,
+                "title": s.get("title"),
+                "url": url,
+                "apa_7th": apa,
+                "pdf": f"data-pond/pdf/sources/{sid}.pdf",
+                "snap": f"data-pond/snaps/{sid}.json",
+            }
+        )
 
-    (SNAPS / "INDEX.json").write_text(json.dumps({"count": len(index), "sources": index}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (SNAPS / "INDEX.json").write_text(
+        json.dumps({"count": len(index), "sources": index}, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
     print(f"snapped {len(index)} primary sources (json+md+pdf)")
 
 

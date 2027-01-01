@@ -6,6 +6,7 @@ Adapted for Keystone Health repo conventions:
 - no hardcoded Termux temp path
 - symlink refusal + atomic writes
 """
+
 from __future__ import annotations
 
 import argparse
@@ -98,7 +99,7 @@ def _build_manifest_bytes(directory: Path, names: list[str]) -> tuple[bytes, dic
     for name in names:
         digest = _sha256_file(directory / name)
         digests[name] = digest
-        entries.append(f"{digest}  {name}\n".encode("utf-8"))
+        entries.append(f"{digest}  {name}\n".encode())
     entries.sort()
     return b"".join(entries), digests
 
@@ -210,11 +211,25 @@ def _sync_trees(source_dir: Path, target_dir: Path) -> list[str]:
 
 def main(argv: list[str] | None = None) -> int:
     os.umask(0o077)
-    parser = argparse.ArgumentParser(description="Sync real-world datasets and atomically regenerate or verify REAL_WORLD.sha256.")
+    parser = argparse.ArgumentParser(
+        description="Sync real-world datasets and atomically regenerate or verify REAL_WORLD.sha256."
+    )
     parser.add_argument("--repo-root", default=".", help="Repository root path (default: .)")
-    parser.add_argument("--source-dir", default="data-pond/real-world", help="Canonical source directory relative to repo-root")
-    parser.add_argument("--asset-dir", default="app/src/main/assets/real_world", help="Android asset mirror directory relative to repo-root")
-    parser.add_argument("--check", action="store_true", help="Verify mirror parity and REAL_WORLD.sha256 without mutating disk")
+    parser.add_argument(
+        "--source-dir",
+        default="data-pond/real-world",
+        help="Canonical source directory relative to repo-root",
+    )
+    parser.add_argument(
+        "--asset-dir",
+        default="app/src/main/assets/real_world",
+        help="Android asset mirror directory relative to repo-root",
+    )
+    parser.add_argument(
+        "--check",
+        action="store_true",
+        help="Verify mirror parity and REAL_WORLD.sha256 without mutating disk",
+    )
     args = parser.parse_args(argv)
 
     repo_root = Path(args.repo_root).resolve()

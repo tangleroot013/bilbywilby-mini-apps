@@ -54,11 +54,21 @@ def test_real_world_json_schema_smoke_and_mirror() -> None:
     counties = {r["county_name"] for r in rating["county_hios_records"]}
     assert len(counties) == 67
     for r in rating["county_hios_records"]:
-        assert len(str(r["county_fips"])) == 5 or len(str(r["county_fips"])) == 3 or str(r["county_fips"]).isdigit()
+        assert (
+            len(str(r["county_fips"])) == 5
+            or len(str(r["county_fips"])) == 3
+            or str(r["county_fips"]).isdigit()
+        )
         rid = r.get("rating_area_id") or r.get("rating_area")
         assert rid in {f"PA-{i}" for i in range(1, 10)} or rid in {f"RA{i}" for i in range(1, 10)}
         assert r.get("hios_issuer_id")
 
     # mirror parity (real-world resilience: assets must match source)
-    for name in ("pa_2027_program_parameters.json", "pa_py2027_rate_filings.json", "pa_rating_areas_counties_hios.json", "README.md", "REAL_WORLD.sha256"):
+    for name in (
+        "pa_2027_program_parameters.json",
+        "pa_py2027_rate_filings.json",
+        "pa_rating_areas_counties_hios.json",
+        "README.md",
+        "REAL_WORLD.sha256",
+    ):
         assert (SRC / name).read_bytes() == (ASSETS / name).read_bytes(), name

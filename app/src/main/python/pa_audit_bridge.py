@@ -53,9 +53,7 @@ def build_support_envelope(audit_record: dict[str, Any]) -> dict[str, Any]:
                 code=str(item.get("code", "")),
                 system=str(item.get("system", "CARC")),
                 summary=str(item.get("summary", "")),
-                statute_ref=(
-                    str(item["statute_ref"]) if item.get("statute_ref") else None
-                ),
+                statute_ref=(str(item["statute_ref"]) if item.get("statute_ref") else None),
             )
         )
         for item in raw_codes

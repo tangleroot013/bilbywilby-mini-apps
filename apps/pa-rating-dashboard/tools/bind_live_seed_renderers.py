@@ -201,7 +201,9 @@ def main() -> int:
     for target in targets:
         raw = target.read_text(encoding="utf-8")
         kpi_count = len(re.findall(r"data-kpi|kpi-card|kpi-tile", raw))
-        matrix_count = len(re.findall(r"data-hios|documented-row|col-benchmark|col-enrollment", raw))
+        matrix_count = len(
+            re.findall(r"data-hios|documented-row|col-benchmark|col-enrollment", raw)
+        )
         bar_count = len(re.findall(r"data-county-fips|enrollment-bar|bar-fill", raw))
 
         cleaned = re.sub(

@@ -18,7 +18,19 @@ def test_primary_sources_have_required_real_world_fields() -> None:
         assert sid not in seen_ids
         seen_ids.add(sid)
 
-        for k in ("category", "approved_primary_source", "author", "year", "title", "site", "url", "apa_7th", "laymans_terms", "tags", "verified_on"):
+        for k in (
+            "category",
+            "approved_primary_source",
+            "author",
+            "year",
+            "title",
+            "site",
+            "url",
+            "apa_7th",
+            "laymans_terms",
+            "tags",
+            "verified_on",
+        ):
             assert k in s, sid
             assert s[k] not in (None, "", []), (sid, k)
 
@@ -30,7 +42,9 @@ def test_primary_sources_have_required_real_world_fields() -> None:
         seen_urls.add(s["url"])
 
     # cross-check real-world parameter source IDs exist in primary source catalog
-    params = json.loads((ROOT / "data-pond/real-world/pa_2027_program_parameters.json").read_text(encoding="utf-8"))
+    params = json.loads(
+        (ROOT / "data-pond/real-world/pa_2027_program_parameters.json").read_text(encoding="utf-8")
+    )
     for key, p in params["parameters"].items():
         src = p.get("source")
         if not src:

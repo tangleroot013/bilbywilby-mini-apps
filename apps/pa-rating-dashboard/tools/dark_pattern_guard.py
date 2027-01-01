@@ -7,31 +7,35 @@ import re
 import sqlite3
 import sys
 import time
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
-from datetime import date, datetime, timezone
-from decimal import Decimal, InvalidOperation
+from datetime import UTC, date, datetime
+from decimal import Decimal
 from pathlib import Path
-from typing import Any, Callable, Iterable
+from typing import Any
 
-
-VAGUE_RATIONALE_TOKENS = frozenset({
-    "",
-    "OTHER",
-    "OTHERS",
-    "N/A",
-    "NA",
-    "NONE",
-    "MISC",
-    "MISCELLANEOUS",
-    "UNKNOWN",
-    "TBD",
-    "SEE NOTES",
-    "GENERAL",
-})
+VAGUE_RATIONALE_TOKENS = frozenset(
+    {
+        "",
+        "OTHER",
+        "OTHERS",
+        "N/A",
+        "NA",
+        "NONE",
+        "MISC",
+        "MISCELLANEOUS",
+        "UNKNOWN",
+        "TBD",
+        "SEE NOTES",
+        "GENERAL",
+    }
+)
 
 # Pre-compiled anchored/non-backtracking token patterns (no nested quantifiers or lookbehinds)
 _SAFE_CODE_RE = re.compile(r"^[A-Z0-9._-]{1,24}$")
-_CARC_TOKEN_RE = re.compile(r"\b(?:CARC[-:\s]*)?([0-9]{1,4}|OA|PI|PR|CO)[-_]?([0-9]{1,4})?\b", re.IGNORECASE)
+_CARC_TOKEN_RE = re.compile(
+    r"\b(?:CARC[-:\s]*)?([0-9]{1,4}|OA|PI|PR|CO)[-_]?([0-9]{1,4})?\b", re.IGNORECASE
+)
 
 
 @dataclass(frozen=True)
@@ -73,21 +77,23 @@ class LoudTrapHit:
 
 
 def _utc_now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def canonical_record_hash(rec: ClaimRecord) -> str:
-    payload = "|".join([
-        rec.claim_id.strip(),
-        rec.insurer_name.strip().upper(),
-        rec.service_date.strip(),
-        rec.medical_code.strip().upper(),
-        f"{rec.billed_amount:.2f}",
-        f"{rec.allowed_amount:.2f}",
-        f"{rec.paid_amount:.2f}",
-        rec.carc_code.strip().upper(),
-        rec.rules_version.strip(),
-    ])
+    payload = "|".join(
+        [
+            rec.claim_id.strip(),
+            rec.insurer_name.strip().upper(),
+            rec.service_date.strip(),
+            rec.medical_code.strip().upper(),
+            f"{rec.billed_amount:.2f}",
+            f"{rec.allowed_amount:.2f}",
+            f"{rec.paid_amount:.2f}",
+            rec.carc_code.strip().upper(),
+            rec.rules_version.strip(),
+        ]
+    )
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
@@ -139,7 +145,9 @@ def mad_and_iqr_consensus(values: list[Decimal], target: Decimal) -> tuple[bool,
     sorted_vals = sorted(values)
     n = len(sorted_vals)
     mid = n // 2
-    median = sorted_vals[mid] if n % 2 == 1 else (sorted_vals[mid - 1] + sorted_vals[mid]) / Decimal(2)
+    median = (
+        sorted_vals[mid] if n % 2 == 1 else (sorted_vals[mid - 1] + sorted_vals[mid]) / Decimal(2)
+    )
 
     abs_devs = sorted(abs(v - median) for v in sorted_vals)
     mad = abs_devs[mid] if n % 2 == 1 else (abs_devs[mid - 1] + abs_devs[mid]) / Decimal(2)
@@ -250,7 +258,9 @@ class DarkPatternLedger:
         event_id = f"{hit.signal_code}-{digest}-{time.monotonic_ns()}"
         redos_inc = 1 if hit.redos_flag else 0
         carc_inc = 1 if hit.carc_code.strip() else 0
-        detail_payload = json.dumps({"message": hit.message, "metadata": hit.metadata}, sort_keys=True)
+        detail_payload = json.dumps(
+            {"message": hit.message, "metadata": hit.metadata}, sort_keys=True
+        )
 
         with self.conn:
             self.conn.execute(
@@ -338,7 +348,11 @@ class DarkPatternLedger:
             self._seen_hashes.add(rec_hash)
 
         # 2. Financial ordering integrity: paid <= allowed <= billed and non-negative
-        if rec.paid_amount < Decimal("0") or rec.allowed_amount < Decimal("0") or rec.billed_amount < Decimal("0"):
+        if (
+            rec.paid_amount < Decimal("0")
+            or rec.allowed_amount < Decimal("0")
+            or rec.billed_amount < Decimal("0")
+        ):
             hits.append(
                 self.record_loud_hit(
                     LoudTrapHit(
@@ -378,7 +392,11 @@ class DarkPatternLedger:
         # 3. Rationale masking & zero-payment limbo
         norm_reason = rec.denial_reason.strip().upper()
         vague_reason = len(norm_reason) <= 5 or norm_reason in VAGUE_RATIONALE_TOKENS
-        if rec.allowed_amount > Decimal("0") and rec.paid_amount == Decimal("0") and (not carc or vague_reason):
+        if (
+            rec.allowed_amount > Decimal("0")
+            and rec.paid_amount == Decimal("0")
+            and (not carc or vague_reason)
+        ):
             hits.append(
                 self.record_loud_hit(
                     LoudTrapHit(

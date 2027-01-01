@@ -6,9 +6,10 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from collections.abc import Iterable
 from decimal import Decimal
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any
 
 from dark_pattern_guard import ClaimRecord, DarkPatternLedger, LoudTrapHit
 
@@ -20,7 +21,9 @@ class AuditPipelineEnforcer:
         if db_path is None:
             tmp_dir = Path(os.environ.get("TMPDIR", "/tmp"))
             tmp_dir.mkdir(mode=0o700, parents=True, exist_ok=True)
-            fd, raw_path = tempfile.mkstemp(prefix="audit_prevalence_", suffix=".sqlite3", dir=str(tmp_dir))
+            fd, raw_path = tempfile.mkstemp(
+                prefix="audit_prevalence_", suffix=".sqlite3", dir=str(tmp_dir)
+            )
             os.close(fd)
             os.chmod(raw_path, 0o600)
             self.db_path = Path(raw_path)
@@ -139,9 +142,7 @@ def _assert_ledger_healthy(db_path: Path, report: dict[str, Any]) -> None:
     try:
         tables = {
             r[0]
-            for r in conn.execute(
-                "SELECT name FROM sqlite_master WHERE type='table'"
-            ).fetchall()
+            for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
         }
         required = {"dark_pattern_events", "dark_pattern_prevalence"}
         missing = required - tables

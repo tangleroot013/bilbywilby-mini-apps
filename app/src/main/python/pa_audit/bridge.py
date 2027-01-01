@@ -1,4 +1,5 @@
 """Chaquopy bridge shim delegating to the stdlib-only real-world audit engine."""
+
 from __future__ import annotations
 
 import importlib.util

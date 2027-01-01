@@ -4,6 +4,7 @@
 Source (real, public): PA Insurance Department ACA Health Rate Filings (PY2027 Individual Market).
 No synthetic demo rows. Deterministic, stdlib-only.
 """
+
 from __future__ import annotations
 
 import hashlib
@@ -67,27 +68,37 @@ def main() -> None:
         rec_id = f["tracking_no"]
         is_approved = requested is not None and approved is not None
         delta = round(approved - requested, 2) if is_approved else None
-        variance_pct = round(abs(approved - requested) / max(abs(requested), 0.01) * 100, 2) if is_approved else None
+        variance_pct = (
+            round(abs(approved - requested) / max(abs(requested), 0.01) * 100, 2)
+            if is_approved
+            else None
+        )
         if is_approved:
-            tier = "pass" if abs(delta) <= 5 else ("potential_audit" if abs(delta) <= 15 else "critical_overcharge")
+            tier = (
+                "pass"
+                if abs(delta) <= 5
+                else ("potential_audit" if abs(delta) <= 15 else "critical_overcharge")
+            )
             status = "approved"
         else:
             tier = "quarantined"
             status = "withdrawn_or_not_approved"
 
-        raw.append({
-            "approved_rate_change_pct": approved,
-            "delta_pp": delta,
-            "filing_tracking_no": rec_id,
-            "insurer": f["company"],
-            "market": market,
-            "market_share_2026_pct": as_float(f.get("market_share_2026_pct")),
-            "on_exchange_pennie": f.get("on_pennie"),
-            "record_type": "rate_filing_audit",
-            "requested_rate_change_pct": requested,
-            "source": SOURCE,
-            "status": status,
-        })
+        raw.append(
+            {
+                "approved_rate_change_pct": approved,
+                "delta_pp": delta,
+                "filing_tracking_no": rec_id,
+                "insurer": f["company"],
+                "market": market,
+                "market_share_2026_pct": as_float(f.get("market_share_2026_pct")),
+                "on_exchange_pennie": f.get("on_pennie"),
+                "record_type": "rate_filing_audit",
+                "requested_rate_change_pct": requested,
+                "source": SOURCE,
+                "status": status,
+            }
+        )
 
         if is_approved:
             ledger_rec = {
@@ -108,15 +119,19 @@ def main() -> None:
                 "variance_tier": tier,
             }
             ledger.append(ledger_rec)
-            prov.append({
-                "hash_sha256": hashlib.sha256(json.dumps(ledger_rec, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
-                "notes": f"Real PID PY2027 filing {rec_id} ({f['company']}, {market}) curated from PA Insurance Dept published rate filing table.",
-                "operation": "curate",
-                "record_id": f"curated_ledger:{len(ledger)-1}",
-                "source": f"data-pond/real-world/pa_py2027_rate_filings.json#tracking_no={rec_id}",
-                "timestamp_utc": "2026-12-25T00:00:00+00:00",
-                "variance_tier": tier,
-            })
+            prov.append(
+                {
+                    "hash_sha256": hashlib.sha256(
+                        json.dumps(ledger_rec, sort_keys=True, separators=(",", ":")).encode()
+                    ).hexdigest(),
+                    "notes": f"Real PID PY2027 filing {rec_id} ({f['company']}, {market}) curated from PA Insurance Dept published rate filing table.",
+                    "operation": "curate",
+                    "record_id": f"curated_ledger:{len(ledger) - 1}",
+                    "source": f"data-pond/real-world/pa_py2027_rate_filings.json#tracking_no={rec_id}",
+                    "timestamp_utc": "2026-12-25T00:00:00+00:00",
+                    "variance_tier": tier,
+                }
+            )
             variance_values.append(variance_pct)
             by_market.setdefault(market, []).append(variance_pct)
         else:
@@ -136,20 +151,35 @@ def main() -> None:
                 "variance_tier": "quarantined",
             }
             quarantine.append(q)
-            prov.append({
-                "hash_sha256": hashlib.sha256(json.dumps(q, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
-                "notes": f"Real PID PY2027 filing {rec_id} ({f['company']}, {market}) quarantined: no final approved numeric rate.",
-                "operation": "quarantine",
-                "record_id": f"quarantine:{len(quarantine)-1}",
-                "source": f"data-pond/real-world/pa_py2027_rate_filings.json#tracking_no={rec_id}",
-                "timestamp_utc": "2026-12-25T00:00:00+00:00",
-                "variance_tier": "quarantined",
-            })
+            prov.append(
+                {
+                    "hash_sha256": hashlib.sha256(
+                        json.dumps(q, sort_keys=True, separators=(",", ":")).encode()
+                    ).hexdigest(),
+                    "notes": f"Real PID PY2027 filing {rec_id} ({f['company']}, {market}) quarantined: no final approved numeric rate.",
+                    "operation": "quarantine",
+                    "record_id": f"quarantine:{len(quarantine) - 1}",
+                    "source": f"data-pond/real-world/pa_py2027_rate_filings.json#tracking_no={rec_id}",
+                    "timestamp_utc": "2026-12-25T00:00:00+00:00",
+                    "variance_tier": "quarantined",
+                }
+            )
 
     variance_values_sorted = sorted(variance_values)
     n = len(variance_values_sorted)
     avg = round(sum(variance_values_sorted) / n, 2) if n else 0.0
-    median = round((variance_values_sorted[n // 2] if n % 2 == 1 else (variance_values_sorted[n // 2 - 1] + variance_values_sorted[n // 2]) / 2), 2) if n else 0.0
+    median = (
+        round(
+            (
+                variance_values_sorted[n // 2]
+                if n % 2 == 1
+                else (variance_values_sorted[n // 2 - 1] + variance_values_sorted[n // 2]) / 2
+            ),
+            2,
+        )
+        if n
+        else 0.0
+    )
     tiers = {"pass": 0, "potential_audit": 0, "critical_overcharge": 0}
     for rec in ledger:
         tiers[rec["variance_tier"]] += 1
@@ -164,7 +194,10 @@ def main() -> None:
     }
     variance_summary = {
         "average_variance_pct": f"{avg:.2f}",
-        "by_market": {m: {"avg_abs_delta_from_request_pct": f"{(sum(v)/len(v)):.2f}", "count": len(v)} for m, v in sorted(by_market.items())},
+        "by_market": {
+            m: {"avg_abs_delta_from_request_pct": f"{(sum(v) / len(v)):.2f}", "count": len(v)}
+            for m, v in sorted(by_market.items())
+        },
         "max_variance_pct": f"{max(variance_values_sorted):.2f}" if n else "0.00",
         "median_variance_pct": f"{median:.2f}",
         "min_variance_pct": f"{min(variance_values_sorted):.2f}" if n else "0.00",
@@ -179,7 +212,9 @@ def main() -> None:
     write_json(ROOT / "public-pond/statutory_counts.json", statutory_counts)
     write_json(ROOT / "public-pond/variance_summary.json", variance_summary)
 
-    print(f"raw={len(raw)} ledger={len(ledger)} quarantine={len(quarantine)} provenance={len(prov)}")
+    print(
+        f"raw={len(raw)} ledger={len(ledger)} quarantine={len(quarantine)} provenance={len(prov)}"
+    )
     print(f"tiers={tiers} avg={avg} median={median}")
 
 

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Inspect pa-rating-dashboard/index.html and bind live-seed renderers (atomic, idempotent)."""
+
 import os
 import re
 import stat

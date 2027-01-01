@@ -3,7 +3,6 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
-import os
 import pathlib
 import stat
 import sys
@@ -15,7 +14,7 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-import patient_packet_wizard as ppw  # noqa: E402
+import patient_packet_wizard as ppw
 
 
 class TestPatientPacketWizard(unittest.TestCase):
@@ -95,10 +94,14 @@ class TestPatientPacketWizard(unittest.TestCase):
         # Different keyring produces different tokens
         other_ring = ppw.KeyRing(active_key_id="k-2026-01", keys={"k-2026-01": self.key_old})
         pkt_other = ppw.export_patient_packet(state, raw_identifiers=raw, keyring=other_ring)
-        self.assertNotEqual(pkt_a.tokenized_identifiers["mrn"], pkt_other.tokenized_identifiers["mrn"])
+        self.assertNotEqual(
+            pkt_a.tokenized_identifiers["mrn"], pkt_other.tokenized_identifiers["mrn"]
+        )
 
         # Fallback masking when keyring is omitted
-        pkt_masked = ppw.export_patient_packet(state, raw_identifiers={"mrn": "TEST-MRN-1234"}, keyring=None)
+        pkt_masked = ppw.export_patient_packet(
+            state, raw_identifiers={"mrn": "TEST-MRN-1234"}, keyring=None
+        )
         self.assertEqual(pkt_masked.tokenized_identifiers["mrn"], "***1234")
         self.assertEqual(pkt_masked.profile_summary["mrn_display"], "***1234")
 

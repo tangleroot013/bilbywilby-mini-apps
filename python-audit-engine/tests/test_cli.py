@@ -34,11 +34,7 @@ def run_cli(*args: str) -> tuple[int, str, str]:
 def pii_values(fixture: Path) -> list[str]:
     payload = json.loads(fixture.read_text(encoding="utf-8"))
     patient = payload.get("patient", {})
-    values = [
-        patient[key]
-        for key in ("name", "dob", "ssn", "mrn", "address")
-        if patient.get(key)
-    ]
+    values = [patient[key] for key in ("name", "dob", "ssn", "mrn", "address") if patient.get(key)]
     member_id = payload.get("payer", {}).get("member_id")
     if member_id:
         values.append(member_id)
@@ -60,18 +56,14 @@ class CliFixtureTests(unittest.TestCase):
     def test_each_fixture_reports_expected_codes_and_exit_code(self) -> None:
         for name, (expected_exit, codes) in self.FIXTURE_EXPECTATIONS.items():
             with self.subTest(fixture=name):
-                code, stdout, stderr = run_cli(
-                    "--fixture", str(FIXTURES / name), "--as-of", AS_OF
-                )
+                code, stdout, stderr = run_cli("--fixture", str(FIXTURES / name), "--as-of", AS_OF)
                 self.assertEqual(expected_exit, code, stdout + stderr)
                 for expected in codes:
                     self.assertIn(expected, stdout)
 
     def test_json_output_is_machine_readable_and_pii_free(self) -> None:
         fixture = FIXTURES / "expired_contract.json"
-        code, stdout, _ = run_cli(
-            "--fixture", str(fixture), "--as-of", AS_OF, "--format", "json"
-        )
+        code, stdout, _ = run_cli("--fixture", str(fixture), "--as-of", AS_OF, "--format", "json")
         self.assertEqual(1, code)
         payload = json.loads(stdout)
         self.assertEqual("FX-SOL-001", payload["record_id"])
@@ -235,9 +227,7 @@ class CliFixtureTests(unittest.TestCase):
                 )
                 self.assertEqual(0, code)
                 payload = json.loads(stdout)
-                self.assertFalse(
-                    any(f["severity"] == "high" for f in payload["findings"])
-                )
+                self.assertFalse(any(f["severity"] == "high" for f in payload["findings"]))
 
     def test_invalid_inputs_return_two(self) -> None:
         code, _, stderr = run_cli(

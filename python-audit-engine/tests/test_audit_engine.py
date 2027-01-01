@@ -72,9 +72,7 @@ class CollectionTrackTests(unittest.TestCase):
 
     def test_collection_agency_provider_selects_fdcpa(self):
         record = make_record(
-            provider=Provider(
-                name="Agency", facility_type=FacilityType.COLLECTION_AGENCY
-            )
+            provider=Provider(name="Agency", facility_type=FacilityType.COLLECTION_AGENCY)
         )
         [finding] = rule_collection_track(record, make_config())
         self.assertEqual(finding.code, "COLL-TRACK-FDCPA")
@@ -137,9 +135,7 @@ class ValidationNoticeTests(unittest.TestCase):
 class NoSurprisesActTests(unittest.TestCase):
     def test_not_applicable_without_emergency_services(self):
         record = make_record(
-            provider=Provider(
-                name="Clinic", network_status=NetworkStatus.OUT_OF_NETWORK
-            )
+            provider=Provider(name="Clinic", network_status=NetworkStatus.OUT_OF_NETWORK)
         )
         self.assertEqual(rule_no_surprises_act(record, make_config()), [])
 
@@ -154,9 +150,7 @@ class NoSurprisesActTests(unittest.TestCase):
         self.assertEqual(rule_no_surprises_act(record, make_config()), [])
 
     def test_unknown_network_status_reports_gap(self):
-        record = make_record(
-            provider=Provider(name="Hospital", emergency_services=True)
-        )
+        record = make_record(provider=Provider(name="Hospital", emergency_services=True))
         [finding] = rule_no_surprises_act(record, make_config())
         self.assertEqual(finding.code, "NSA-NETWORK-UNKNOWN")
 
@@ -175,11 +169,7 @@ class NoSurprisesActTests(unittest.TestCase):
         codes = [finding.code for finding in findings]
         self.assertIn("NSA-APPLIES", codes)
         self.assertIn("NSA-BALANCE-BILLING", codes)
-        balance = next(
-            finding
-            for finding in findings
-            if finding.code == "NSA-BALANCE-BILLING"
-        )
+        balance = next(finding for finding in findings if finding.code == "NSA-BALANCE-BILLING")
         self.assertEqual(balance.severity, Severity.HIGH)
         self.assertEqual(balance.facts["total_allowed_cents"], "100000")
 
@@ -194,9 +184,7 @@ class NoSurprisesActTests(unittest.TestCase):
                 ),
             ),
         )
-        findings = rule_no_surprises_act(
-            record, make_config(nsa_cost_share_ceiling=Decimal("0.2"))
-        )
+        findings = rule_no_surprises_act(record, make_config(nsa_cost_share_ceiling=Decimal("0.2")))
         codes = [finding.code for finding in findings]
         self.assertIn("NSA-COST-SHARING", codes)
 
@@ -211,18 +199,14 @@ class NoSurprisesActTests(unittest.TestCase):
                 ),
             ),
         )
-        findings = rule_no_surprises_act(
-            record, make_config(nsa_cost_share_ceiling=Decimal("0.2"))
-        )
+        findings = rule_no_surprises_act(record, make_config(nsa_cost_share_ceiling=Decimal("0.2")))
         codes = [finding.code for finding in findings]
         self.assertIn("NSA-COST-SHARING-OK", codes)
 
     def test_missing_allowed_amount_reports_gap(self):
         record = make_record(
             provider=oon_provider(),
-            service_lines=(
-                ServiceLine(cpt="99284", patient_resp_cents=1000),
-            ),
+            service_lines=(ServiceLine(cpt="99284", patient_resp_cents=1000),),
         )
         findings = rule_no_surprises_act(record, make_config())
         codes = [finding.code for finding in findings]
@@ -257,11 +241,7 @@ class NonprofitHospitalTests(unittest.TestCase):
         findings = rule_501r_eca(record, make_config())
         codes = [finding.code for finding in findings]
         self.assertIn("501R-ECA-PREMATURE", codes)
-        premature = next(
-            finding
-            for finding in findings
-            if finding.code == "501R-ECA-PREMATURE"
-        )
+        premature = next(finding for finding in findings if finding.code == "501R-ECA-PREMATURE")
         self.assertEqual(premature.facts["earliest_eca_date"], "2024-08-28")
 
     def test_eca_after_wait(self):
@@ -313,43 +293,29 @@ class NonprofitHospitalTests(unittest.TestCase):
 
 class PricingTests(unittest.TestCase):
     def setUp(self):
-        self.schedule = FeeSchedule.from_mapping(
-            {"99284": 10000, "99285": 20000}
-        )
+        self.schedule = FeeSchedule.from_mapping({"99284": 10000, "99285": 20000})
 
     def test_no_service_lines(self):
-        self.assertEqual(
-            rule_mpfs_pricing(make_record(), make_config(), self.schedule), []
-        )
+        self.assertEqual(rule_mpfs_pricing(make_record(), make_config(), self.schedule), [])
 
     def test_no_schedule_reports_gap(self):
-        record = make_record(
-            service_lines=(ServiceLine(cpt="99284", charge_cents=1000),)
-        )
+        record = make_record(service_lines=(ServiceLine(cpt="99284", charge_cents=1000),))
         [finding] = rule_mpfs_pricing(record, make_config(), None)
         self.assertEqual(finding.code, "MPFS-DATA")
 
     def test_variance_flagged(self):
-        record = make_record(
-            service_lines=(ServiceLine(cpt="99284", charge_cents=25000),)
-        )
+        record = make_record(service_lines=(ServiceLine(cpt="99284", charge_cents=25000),))
         [finding] = rule_mpfs_pricing(record, make_config(), self.schedule)
         self.assertEqual(finding.code, "MPFS-VARIANCE")
         self.assertEqual(finding.facts["variance_multiple"], "2.50")
 
     def test_units_multiply_benchmark(self):
-        record = make_record(
-            service_lines=(
-                ServiceLine(cpt="99284", units=2, charge_cents=30000),
-            )
-        )
+        record = make_record(service_lines=(ServiceLine(cpt="99284", units=2, charge_cents=30000),))
         [finding] = rule_mpfs_pricing(record, make_config(), self.schedule)
         self.assertEqual(finding.code, "MPFS-OK")
 
     def test_unmapped_code_reports_gap(self):
-        record = make_record(
-            service_lines=(ServiceLine(cpt="00000", charge_cents=1000),)
-        )
+        record = make_record(service_lines=(ServiceLine(cpt="00000", charge_cents=1000),))
         [finding] = rule_mpfs_pricing(record, make_config(), self.schedule)
         self.assertEqual(finding.code, "MPFS-UNMAPPED")
 

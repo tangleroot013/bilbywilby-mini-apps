@@ -30,7 +30,9 @@ class TestDarkPatternGuard(unittest.TestCase):
         )
         hits = self.ledger.audit_claim(rec)
         self.assertGreaterEqual(len(hits), 2)
-        self.assertTrue(any("[LOUD_TRAP_ALERT]" in a and "Keystone Shield Health" in a for a in self.alerts))
+        self.assertTrue(
+            any("[LOUD_TRAP_ALERT]" in a and "Keystone Shield Health" in a for a in self.alerts)
+        )
 
         summary = self.ledger.prevalence_summary()
         self.assertTrue(
@@ -63,7 +65,13 @@ class TestDarkPatternGuard(unittest.TestCase):
         self.assertGreaterEqual(totals["total_carc_hits"], 1)
 
     def test_outlier_flooding_requires_multi_method_consensus(self) -> None:
-        baseline = [Decimal("150.00"), Decimal("160.00"), Decimal("155.00"), Decimal("158.00"), Decimal("162.00")]
+        baseline = [
+            Decimal("150.00"),
+            Decimal("160.00"),
+            Decimal("155.00"),
+            Decimal("158.00"),
+            Decimal("162.00"),
+        ]
         flagged, _ = mad_and_iqr_consensus(baseline, Decimal("2500.00"))
         self.assertTrue(flagged)
 

@@ -30,7 +30,9 @@ def test_github_actions_uses_are_pinned_to_40_char_shas() -> None:
 
     for workflow in workflow_files:
         rel = workflow.relative_to(ROOT)
-        for lineno, raw_line in enumerate(workflow.read_text(encoding="utf-8").splitlines(), start=1):
+        for lineno, raw_line in enumerate(
+            workflow.read_text(encoding="utf-8").splitlines(), start=1
+        ):
             match = _USES_RE.match(raw_line)
             if not match:
                 continue

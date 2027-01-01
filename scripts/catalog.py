@@ -5,6 +5,7 @@ Usage: python3 scripts/catalog.py [--check]
   (default) rewrites catalog.json
   --check    exits 1 if catalog.json is stale
 """
+
 import hashlib
 import json
 import pathlib
@@ -37,22 +38,28 @@ def build_catalog():
             files = []
             for f in iter_files(pkg_dir):
                 data = f.read_bytes()
-                files.append({
-                    "path": str(f.relative_to(pkg_dir)),
-                    "sha256": hashlib.sha256(data).hexdigest(),
-                    "size": len(data),
-                })
-            packages.append({
-                "kind": kind[:-1],  # "app" | "plugin"
-                "folder": pkg_dir.name,
-                "id": manifest.get("id"),
-                "name": manifest.get("name"),
-                "version": manifest.get("version"),
-                "description": manifest.get("description", ""),
-                "permissions": manifest.get("permissions", []),
-                "tools": [t.get("name") for t in manifest.get("mcp_tools", []) if isinstance(t, dict)],
-                "files": files,
-            })
+                files.append(
+                    {
+                        "path": str(f.relative_to(pkg_dir)),
+                        "sha256": hashlib.sha256(data).hexdigest(),
+                        "size": len(data),
+                    }
+                )
+            packages.append(
+                {
+                    "kind": kind[:-1],  # "app" | "plugin"
+                    "folder": pkg_dir.name,
+                    "id": manifest.get("id"),
+                    "name": manifest.get("name"),
+                    "version": manifest.get("version"),
+                    "description": manifest.get("description", ""),
+                    "permissions": manifest.get("permissions", []),
+                    "tools": [
+                        t.get("name") for t in manifest.get("mcp_tools", []) if isinstance(t, dict)
+                    ],
+                    "files": files,
+                }
+            )
     packages.sort(key=lambda p: (p["kind"], p["folder"]))
     return {"generated_from": "scripts/catalog.py", "packages": packages}
 

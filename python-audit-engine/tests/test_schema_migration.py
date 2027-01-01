@@ -38,9 +38,7 @@ class SchemaVersionMigrationTests(unittest.TestCase):
 
     def test_future_minor_version_is_readable(self) -> None:
         # A 1.z reader accepts any 1.y payload (backward compatible within a major).
-        record = self._parse(
-            {"record_id": "REC-3", "source_type": "eob", "schema_version": "1.9"}
-        )
+        record = self._parse({"record_id": "REC-3", "source_type": "eob", "schema_version": "1.9"})
         self.assertEqual("REC-3", record.record_id)
 
     def test_serialized_record_is_stamped(self) -> None:
@@ -56,11 +54,8 @@ class SchemaVersionMigrationTests(unittest.TestCase):
 
     def test_invalid_schema_version_is_rejected(self) -> None:
         for bad in (1.3, "abc", "2.0", ""):
-            with self.subTest(bad=bad):
-                with self.assertRaises(SchemaError):
-                    self._parse(
-                        {"record_id": "REC-6", "source_type": "eob", "schema_version": bad}
-                    )
+            with self.subTest(bad=bad), self.assertRaises(SchemaError):
+                self._parse({"record_id": "REC-6", "source_type": "eob", "schema_version": bad})
 
 
 if __name__ == "__main__":

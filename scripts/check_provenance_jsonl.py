@@ -44,7 +44,9 @@ def validate_provenance_file(path: pathlib.Path, *, allow_blank_lines: bool = Fa
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Validate compact JSONL in manifests/provenance.jsonl")
+    parser = argparse.ArgumentParser(
+        description="Validate compact JSONL in manifests/provenance.jsonl"
+    )
     parser.add_argument(
         "--path",
         type=pathlib.Path,

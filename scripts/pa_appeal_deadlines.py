@@ -88,7 +88,9 @@ def resolve_anchor_date(notice: dict[str, Any]) -> tuple[date, list[ValidationFi
 
 def compute_deadlines(notice: dict[str, Any]) -> dict[str, Any]:
     program = notice["program"]
-    action_type = notice["action_type"]  # ELIGIBILITY | INTERNAL_APPEAL | EXTERNAL_REVIEW | HEARING_ESCALATION
+    action_type = notice[
+        "action_type"
+    ]  # ELIGIBILITY | INTERNAL_APPEAL | EXTERNAL_REVIEW | HEARING_ESCALATION
     notice_date = parse_iso_date(notice["notice_date"])
     effective_date_str = notice.get("action_effective_date")
     effective_date = parse_iso_date(effective_date_str) if effective_date_str else None
@@ -105,7 +107,9 @@ def compute_deadlines(notice: dict[str, Any]) -> dict[str, Any]:
         )
 
     # Program & venue guards
-    excludes_pid = bool(notice.get("excludes_pid_external_review", program in ("MEDICAID_MA", "CHIP")))
+    excludes_pid = bool(
+        notice.get("excludes_pid_external_review", program in ("MEDICAID_MA", "CHIP"))
+    )
     if program in ("MEDICAID_MA", "CHIP") and action_type == "EXTERNAL_REVIEW":
         if notice.get("venue_type") == "PID_COMMERCIAL_PORTAL" or not excludes_pid:
             findings.append(
@@ -146,7 +150,9 @@ def compute_deadlines(notice: dict[str, Any]) -> dict[str, Any]:
                 deadlines["plan_expedited_decision_due"] = "72h_from_receipt"
             elif action_type == "EXTERNAL_REVIEW":
                 authority = "External Grievance Review Process (MCO/DHS)"
-                deadlines["external_review_notes"] = "Use MCO/state External Grievance Review, not PID."
+                deadlines["external_review_notes"] = (
+                    "Use MCO/state External Grievance Review, not PID."
+                )
             elif action_type == "HEARING_ESCALATION":
                 authority = "DHS BHA / PA Commonwealth Court"
                 deadlines["judicial_review_due"] = (anchor + timedelta(days=30)).isoformat()
@@ -179,7 +185,9 @@ def compute_deadlines(notice: dict[str, Any]) -> dict[str, Any]:
             if action_type == "ELIGIBILITY":
                 authority = "45 CFR §§ 155.500–155.555 (45 CFR § 155.520)"
                 deadlines["eligibility_appeal_due"] = (anchor + timedelta(days=90)).isoformat()
-                deadlines["hhs_appeal_of_state_decision_due"] = (anchor + timedelta(days=30)).isoformat()
+                deadlines["hhs_appeal_of_state_decision_due"] = (
+                    anchor + timedelta(days=30)
+                ).isoformat()
             elif action_type == "EXTERNAL_REVIEW":
                 authority = "45 CFR § 147.136; 40 P.S. § 991.2164e (PA Act 146 of 2022)"
                 deadlines["pid_external_review_due"] = add_months(anchor, 4).isoformat()
@@ -190,9 +198,13 @@ def compute_deadlines(notice: dict[str, Any]) -> dict[str, Any]:
                 deadlines["plan_internal_appeal_due"] = "per_insurer_notice"
 
         else:
-            findings.append(ValidationFinding("UNKNOWN_PROGRAM", "ERROR", f"Unsupported program: {program}"))
+            findings.append(
+                ValidationFinding("UNKNOWN_PROGRAM", "ERROR", f"Unsupported program: {program}")
+            )
     elif program not in ("MEDICAID_MA", "CHIP", "MEDICARE", "PENNIE"):
-        findings.append(ValidationFinding("UNKNOWN_PROGRAM", "ERROR", f"Unsupported program: {program}"))
+        findings.append(
+            ValidationFinding("UNKNOWN_PROGRAM", "ERROR", f"Unsupported program: {program}")
+        )
 
     has_errors = any(f.severity == "ERROR" for f in findings)
     return {
@@ -250,7 +262,7 @@ def main(argv: list[str]) -> int:
         print(json.dumps(results, indent=2))
         return 0
 
-    with open(argv[1], "r", encoding="utf-8") as handle:
+    with open(argv[1], encoding="utf-8") as handle:
         payload = json.load(handle)
 
     records = payload if isinstance(payload, list) else [payload]

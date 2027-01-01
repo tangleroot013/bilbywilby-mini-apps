@@ -80,9 +80,7 @@ def _require_key(key: bytes | bytearray) -> bytes:
         raise PiiKeyError("HMAC key must be bytes")
     key = bytes(key)
     if len(key) < MIN_KEY_BYTES:
-        raise PiiKeyError(
-            f"HMAC key must be at least {MIN_KEY_BYTES} bytes, got {len(key)}"
-        )
+        raise PiiKeyError(f"HMAC key must be at least {MIN_KEY_BYTES} bytes, got {len(key)}")
     return key
 
 
@@ -106,9 +104,7 @@ def load_key_from_file(path: str | os.PathLike[str]) -> bytes:
         raise PiiKeyError(f"key file is not a regular file: {key_path}")
     mode = stat.S_IMODE(st.st_mode)
     if mode & 0o077:
-        raise PiiKeyError(
-            f"key file permissions must be 0600, got {oct(mode)}: {key_path}"
-        )
+        raise PiiKeyError(f"key file permissions must be 0600, got {oct(mode)}: {key_path}")
     try:
         key = bytes.fromhex(key_path.read_text(encoding="ascii").strip())
     except ValueError as exc:
@@ -180,15 +176,11 @@ class PiiSanitizer:
         return f"PiiSanitizer(token_hex_length={self._token_hex_length})"
 
     @classmethod
-    def from_env(
-        cls, env_var: str = KEY_ENV_VAR, **kwargs: Any
-    ) -> PiiSanitizer:
+    def from_env(cls, env_var: str = KEY_ENV_VAR, **kwargs: Any) -> PiiSanitizer:
         return cls(load_key_from_env(env_var), **kwargs)
 
     @classmethod
-    def from_key_file(
-        cls, path: str | os.PathLike[str], **kwargs: Any
-    ) -> PiiSanitizer:
+    def from_key_file(cls, path: str | os.PathLike[str], **kwargs: Any) -> PiiSanitizer:
         return cls(load_key_from_file(path), **kwargs)
 
     def tokenize(self, field: str, value: str | None) -> PiiRef:
@@ -228,9 +220,7 @@ def _mapping(value: Any, path: str) -> Mapping[str, Any]:
     return value
 
 
-def _check_keys(
-    data: Mapping[str, Any], allowed: frozenset[str], path: str
-) -> None:
+def _check_keys(data: Mapping[str, Any], allowed: frozenset[str], path: str) -> None:
     unknown = sorted(str(key) for key in set(data) - allowed)
     if unknown:
         raise SchemaError(path, f"unknown field(s): {', '.join(unknown)}")
@@ -318,9 +308,7 @@ def _as_cents(value: Any, path: str, *, default: int = 0) -> int:
         if cents != cents.to_integral_value():
             raise SchemaError(path, f"more than 2 decimal places: {value!r}")
         return int(cents)
-    raise SchemaError(
-        path, f"expected integer cents or decimal string, got {type(value).__name__}"
-    )
+    raise SchemaError(path, f"expected integer cents or decimal string, got {type(value).__name__}")
 
 
 def _as_date(value: Any, path: str, *, required: bool = False) -> dt.date | None:
@@ -336,9 +324,7 @@ def _as_date(value: Any, path: str, *, required: bool = False) -> dt.date | None
         try:
             return dt.date.fromisoformat(value.strip())
         except ValueError as exc:
-            raise SchemaError(
-                path, f"expected ISO date (YYYY-MM-DD), got {value!r}"
-            ) from exc
+            raise SchemaError(path, f"expected ISO date (YYYY-MM-DD), got {value!r}") from exc
     raise SchemaError(path, f"expected ISO date string, got {type(value).__name__}")
 
 
@@ -359,9 +345,7 @@ def _as_enum(
         return enum_cls(value.strip().lower())
     except ValueError as exc:
         allowed = ", ".join(sorted(member.value for member in enum_cls))
-        raise SchemaError(
-            path, f"invalid value {value!r}; expected one of: {allowed}"
-        ) from exc
+        raise SchemaError(path, f"invalid value {value!r}; expected one of: {allowed}") from exc
 
 
 def _as_state(value: Any, path: str) -> str | None:
@@ -491,18 +475,10 @@ class PatientIdentity:
         data = _mapping(data, path)
         _check_keys(data, cls._KEYS, path)
         return cls(
-            name=_as_pii(
-                data.get("name"), f"{path}.name", sanitizer, field="patient.name"
-            ),
-            dob=_as_pii(
-                data.get("dob"), f"{path}.dob", sanitizer, field="patient.dob"
-            ),
-            ssn=_as_pii(
-                data.get("ssn"), f"{path}.ssn", sanitizer, field="patient.ssn"
-            ),
-            mrn=_as_pii(
-                data.get("mrn"), f"{path}.mrn", sanitizer, field="patient.mrn"
-            ),
+            name=_as_pii(data.get("name"), f"{path}.name", sanitizer, field="patient.name"),
+            dob=_as_pii(data.get("dob"), f"{path}.dob", sanitizer, field="patient.dob"),
+            ssn=_as_pii(data.get("ssn"), f"{path}.ssn", sanitizer, field="patient.ssn"),
+            mrn=_as_pii(data.get("mrn"), f"{path}.mrn", sanitizer, field="patient.mrn"),
             address=_as_pii(
                 data.get("address"),
                 f"{path}.address",
@@ -540,9 +516,7 @@ class Provider:
         data = _mapping(data, path)
         _check_keys(data, cls._KEYS, path)
         return cls(
-            name=_as_str(
-                data.get("name"), f"{path}.name", required=True, max_length=256
-            ),
+            name=_as_str(data.get("name"), f"{path}.name", required=True, max_length=256),
             npi=_as_npi(data.get("npi"), f"{path}.npi"),
             facility_type=_as_enum(
                 data.get("facility_type"),
@@ -646,28 +620,18 @@ class DebtSnapshot:
         data = _mapping(data, path)
         _check_keys(data, cls._KEYS, path)
         return cls(
-            principal_cents=_as_cents(
-                data.get("principal_cents"), f"{path}.principal_cents"
-            ),
-            interest_cents=_as_cents(
-                data.get("interest_cents"), f"{path}.interest_cents"
-            ),
+            principal_cents=_as_cents(data.get("principal_cents"), f"{path}.principal_cents"),
+            interest_cents=_as_cents(data.get("interest_cents"), f"{path}.interest_cents"),
             fees_cents=_as_cents(data.get("fees_cents"), f"{path}.fees_cents"),
             current_balance_cents=_as_cents(
                 data.get("current_balance_cents"), f"{path}.current_balance_cents"
             ),
-            date_of_service=_as_date(
-                data.get("date_of_service"), f"{path}.date_of_service"
-            ),
-            statement_date=_as_date(
-                data.get("statement_date"), f"{path}.statement_date"
-            ),
+            date_of_service=_as_date(data.get("date_of_service"), f"{path}.date_of_service"),
+            statement_date=_as_date(data.get("statement_date"), f"{path}.statement_date"),
             date_first_delinquency=_as_date(
                 data.get("date_first_delinquency"), f"{path}.date_first_delinquency"
             ),
-            last_payment_date=_as_date(
-                data.get("last_payment_date"), f"{path}.last_payment_date"
-            ),
+            last_payment_date=_as_date(data.get("last_payment_date"), f"{path}.last_payment_date"),
             itemized_statement_provided=_as_bool(
                 data.get("itemized_statement_provided"),
                 f"{path}.itemized_statement_provided",
@@ -685,9 +649,7 @@ class DebtSnapshot:
                 f"{path}.initial_communication_date",
             ),
             eca_date=_as_date(data.get("eca_date"), f"{path}.eca_date"),
-            eca_type=_as_enum(
-                data.get("eca_type"), f"{path}.eca_type", EcaType, default=None
-            ),
+            eca_type=_as_enum(data.get("eca_type"), f"{path}.eca_type", EcaType, default=None),
             financial_assistance_application_date=_as_date(
                 data.get("financial_assistance_application_date"),
                 f"{path}.financial_assistance_application_date",
@@ -728,13 +690,9 @@ class ServiceLine:
         data = _mapping(data, path)
         _check_keys(data, cls._KEYS, path)
         return cls(
-            cpt=_as_str(
-                data.get("cpt"), f"{path}.cpt", required=True, max_length=16
-            ),
+            cpt=_as_str(data.get("cpt"), f"{path}.cpt", required=True, max_length=16),
             modifier=_as_str(data.get("modifier"), f"{path}.modifier", max_length=8),
-            description=_as_str(
-                data.get("description"), f"{path}.description", max_length=512
-            ),
+            description=_as_str(data.get("description"), f"{path}.description", max_length=512),
             units=_as_int(data.get("units"), f"{path}.units", default=1, minimum=1),
             charge_cents=_as_cents(data.get("charge_cents"), f"{path}.charge_cents"),
             allowed_cents=(
@@ -745,13 +703,9 @@ class ServiceLine:
             patient_resp_cents=(
                 None
                 if data.get("patient_resp_cents") is None
-                else _as_cents(
-                    data.get("patient_resp_cents"), f"{path}.patient_resp_cents"
-                )
+                else _as_cents(data.get("patient_resp_cents"), f"{path}.patient_resp_cents")
             ),
-            date_of_service=_as_date(
-                data.get("date_of_service"), f"{path}.date_of_service"
-            ),
+            date_of_service=_as_date(data.get("date_of_service"), f"{path}.date_of_service"),
         )
 
 
@@ -822,9 +776,7 @@ class ClaimRecord:
         patient = (
             None
             if patient_data is None
-            else PatientIdentity.from_dict(
-                patient_data, sanitizer, path=f"{path}.patient"
-            )
+            else PatientIdentity.from_dict(patient_data, sanitizer, path=f"{path}.patient")
         )
         provider_data = data.get("provider")
         provider = (
@@ -839,11 +791,7 @@ class ClaimRecord:
             else Payer.from_dict(payer_data, sanitizer, path=f"{path}.payer")
         )
         debt_data = data.get("debt")
-        debt = (
-            None
-            if debt_data is None
-            else DebtSnapshot.from_dict(debt_data, path=f"{path}.debt")
-        )
+        debt = None if debt_data is None else DebtSnapshot.from_dict(debt_data, path=f"{path}.debt")
 
         service_lines = tuple(
             ServiceLine.from_dict(item, path=f"{path}.service_lines[{index}]")
@@ -911,6 +859,7 @@ def parse_records(
         for index, item in enumerate(_as_list(payload, path))
     )
 
+
 @dataclass(frozen=True)
 class KeyRing:
     active_key_id: str
@@ -940,7 +889,7 @@ def tokenize_pii(
     if kid not in keyring.keys:
         raise KeyError(f"Unknown key_id {kid!r}")
     normalized = normalize_pii_value(field, value)
-    payload = f"{kid}\x00{field}\x00{normalized}".encode("utf-8")
+    payload = f"{kid}\x00{field}\x00{normalized}".encode()
     digest = hmac.new(keyring.keys[kid], payload, hashlib.sha256).hexdigest()
     return {"key_id": kid, "field": field, "token": digest}
 
@@ -975,14 +924,16 @@ def rekey_pii_token(
     dest_kid = keyring.active_key_id if target_key_id is None else target_key_id
     return tokenize_pii(field, value, keyring, key_id=dest_kid)
 
+
 # Patient Packet and Export Functions
-import json
 import warnings
 from datetime import datetime
+
 
 @dataclass(frozen=True)
 class PatientPacket:
     """Immutable patient packet for export and audit trails."""
+
     packet_id: str
     generation_timestamp: str
     patient: dict
@@ -990,7 +941,10 @@ class PatientPacket:
     claim_metadata: dict
     verification: dict
 
-def export_patient_packet(patient_data: dict, keyring: KeyRing, *, include_raw: bool = False) -> PatientPacket:
+
+def export_patient_packet(
+    patient_data: dict, keyring: KeyRing, *, include_raw: bool = False
+) -> PatientPacket:
     """Export a patient record as a sanitized packet for audit purposes.
 
     Args:
@@ -1005,41 +959,45 @@ def export_patient_packet(patient_data: dict, keyring: KeyRing, *, include_raw: 
         warnings.warn("Exporting raw PII is not recommended for compliance")
 
     patient = {}
-    for k, v in patient_data.get('patient', {}).items():
-        if k in ['name', 'dob', 'ssn', 'mrn', 'address']:
+    for k, v in patient_data.get("patient", {}).items():
+        if k in ["name", "dob", "ssn", "mrn", "address"]:
             try:
-                patient[k] = tokenize_pii(f'patient.{k}', v, keyring)
+                patient[k] = tokenize_pii(f"patient.{k}", v, keyring)
             except ValueError:
                 patient[k] = _mask_value(v)
         else:
             patient[k] = v
 
     payer = {}
-    for k, v in patient_data.get('payer', {}).items():
-        if k == 'member_id':
+    for k, v in patient_data.get("payer", {}).items():
+        if k == "member_id":
             try:
-                payer[k] = tokenize_pii(f'payer.{k}', v, keyring)
+                payer[k] = tokenize_pii(f"payer.{k}", v, keyring)
             except ValueError:
                 payer[k] = _mask_value(v)
         else:
             payer[k] = v
 
     claim_metadata = {
-        'claim_id': patient_data.get('claim_id', ''),
-        'billed_amount': patient_data.get('billed_amount', 0),
-        'benchmark_amount': patient_data.get('benchmark_amount', 0),
-        'statute_domain': patient_data.get('statute_domain', ''),
-        'service_category': patient_data.get('service_category', ''),
+        "claim_id": patient_data.get("claim_id", ""),
+        "billed_amount": patient_data.get("billed_amount", 0),
+        "benchmark_amount": patient_data.get("benchmark_amount", 0),
+        "statute_domain": patient_data.get("statute_domain", ""),
+        "service_category": patient_data.get("service_category", ""),
     }
 
     verification = {
-        'determinism_hash': tokenize_pii('verification_hash', json.dumps(patient_data, sort_keys=True), keyring.active_key_id),
-        'key_id': keyring.active_key_id,
-        'compliance_status': 'PII_SANITIZED',
+        "determinism_hash": tokenize_pii(
+            "verification_hash", json.dumps(patient_data, sort_keys=True), keyring.active_key_id
+        ),
+        "key_id": keyring.active_key_id,
+        "compliance_status": "PII_SANITIZED",
     }
 
     return PatientPacket(
-        packet_id=tokenize_pii('packet_generation', datetime.utcnow().isoformat(), keyring.active_key_id),
+        packet_id=tokenize_pii(
+            "packet_generation", datetime.utcnow().isoformat(), keyring.active_key_id
+        ),
         generation_timestamp=datetime.utcnow().isoformat() + "Z",
         patient=patient,
         payer=payer,
@@ -1047,7 +1005,8 @@ def export_patient_packet(patient_data: dict, keyring: KeyRing, *, include_raw: 
         verification=verification,
     )
 
-def export_audit_report(report_data: dict, keyring: KeyRing, format: str = 'json') -> dict:
+
+def export_audit_report(report_data: dict, keyring: KeyRing, format: str = "json") -> dict:
     """Export an audit report in the specified format.
 
     Args:
@@ -1058,33 +1017,36 @@ def export_audit_report(report_data: dict, keyring: KeyRing, format: str = 'json
     Returns:
         dict with formatted audit report ready for export
     """
-    if format == 'json':
+    if format == "json":
         return {
-            'report_format': 'json',
-            'report_timestamp': datetime.utcnow().isoformat() + "Z",
-            'verdict': report_data.get('verdict', 'UNKNOWN'),
-            'findings': report_data.get('findings', []),
-            'codes': report_data.get('codes', []),
-            'sanitized': True,
+            "report_format": "json",
+            "report_timestamp": datetime.utcnow().isoformat() + "Z",
+            "verdict": report_data.get("verdict", "UNKNOWN"),
+            "findings": report_data.get("findings", []),
+            "codes": report_data.get("codes", []),
+            "sanitized": True,
         }
-    elif format == 'markdown':
-        findings_md = "\n".join([
-            f"- **{f.get('rule_id', 'unknown')}** ({f.get('statute', 'N/A')})"
-            for f in report_data.get('findings', [])
-        ])
+    elif format == "markdown":
+        findings_md = "\n".join(
+            [
+                f"- **{f.get('rule_id', 'unknown')}** ({f.get('statute', 'N/A')})"
+                for f in report_data.get("findings", [])
+            ]
+        )
         return {
-            'report_format': 'markdown',
-            'report_timestamp': datetime.utcnow().isoformat() + "Z",
-            'verdict': report_data.get('verdict', 'UNKNOWN'),
-            'findings_md': findings_md,
-            'sanitized': True,
+            "report_format": "markdown",
+            "report_timestamp": datetime.utcnow().isoformat() + "Z",
+            "verdict": report_data.get("verdict", "UNKNOWN"),
+            "findings_md": findings_md,
+            "sanitized": True,
         }
     else:
         raise ValueError(f"Unsupported format: {format}")
 
+
 def _mask_value(value: str) -> str:
     """Mask a value for display while preserving some identifiability."""
-    if not value or value.strip() == '':
+    if not value or value.strip() == "":
         return "[Not provided]"
     value = value.strip()
     if len(value) <= 3:
@@ -1097,80 +1059,94 @@ def _mask_value(value: str) -> str:
         return value[0] + value[1:3].lower() + "***"
     return value[0] + "***"
 
+
 def _determine_pending_actions(patient_data: dict) -> list:
     """Determine pending actions based on patient data."""
     actions = []
-    patient = patient_data.get('patient', {}) or {}
-    if not patient.get('ssn'):
+    patient = patient_data.get("patient", {}) or {}
+    if not patient.get("ssn"):
         actions.append("Provide Social Security Number")
-    if not patient.get('mrn'):
+    if not patient.get("mrn"):
         actions.append("Provide Medical Record Number")
-    if not patient.get('address'):
+    if not patient.get("address"):
         actions.append("Provide Street Address")
-    if patient_data.get('variance_tier', '') in ['CRITICAL', 'HIGH']:
+    if patient_data.get("variance_tier", "") in ["CRITICAL", "HIGH"]:
         actions.append("Review variance-based flagging")
-    if patient_data.get('audit_status', '') in ['CONTEST', 'HOLD']:
+    if patient_data.get("audit_status", "") in ["CONTEST", "HOLD"]:
         actions.append("Review contested/hold status")
     return actions if actions else ["No pending actions"]
+
 
 def _generate_next_steps(patient_data: dict) -> list:
     """Generate next steps based on patient data."""
     steps = []
-    statute = patient_data.get('statute_domain', '')
-    variance = patient_data.get('variance_tier', '')
-    if statute == 'FDCPA':
+    statute = patient_data.get("statute_domain", "")
+    variance = patient_data.get("variance_tier", "")
+    if statute == "FDCPA":
         steps.append("Review FDCPA compliance timeline")
         steps.append("Verify statute of limitations status")
-    elif statute == 'NSA':
+    elif statute == "NSA":
         steps.append("Review No Surprises Act compliance")
         steps.append("Verify cost-sharing compliance")
-    elif statute == 'IRC_501R':
+    elif statute == "IRC_501R":
         steps.append("Review 501(r) ECA compliance")
         steps.append("Verify FAP screening status")
-    if variance == 'CRITICAL':
+    if variance == "CRITICAL":
         steps.append("Immediate review required")
         steps.append("Contact compliance officer")
-    elif variance == 'HIGH':
+    elif variance == "HIGH":
         steps.append("Schedule follow-up audit")
-    elif variance == 'MODERATE':
+    elif variance == "MODERATE":
         steps.append("Monitor variance trends")
     steps.append("Schedule annual compliance review")
     steps.append("Update PII sanitization settings")
     return steps
 
+
 def _get_relevant_resources(patient_data: dict) -> list:
     """Get relevant resources based on patient data."""
     resources = []
-    statute = patient_data.get('statute_domain', '')
-    if statute == 'FDCPA':
-        resources.append({
-            'title': 'FDCPA Compliance Guide',
-            'description': 'Fair Debt Collection Practices Act compliance information',
-            'url': 'https://consumerfinance.gov/fair-debt-collection/',
-        })
-    elif statute == 'NSA':
-        resources.append({
-            'title': 'No Surprises Act Information',
-            'description': 'Federal surprise-billing protection information',
-            'url': 'https://www.cms.gov/nosurprises',
-        })
-    elif statute == 'IRC_501R':
-        resources.append({
-            'title': '501(c)(3) Hospital Requirements',
-            'description': 'Internal Revenue Service 501(c)(3) hospital guidelines',
-            'url': 'https://www.irs.gov/charities/npo/tax-exempt-organizations/501-c-3-charitable-organizations',
-        })
-    resources.append({
-        'title': 'Keystone Health Knowledge Base',
-        'description': 'Comprehensive documentation and tutorials',
-        'url': 'https://keystone.health/docs',
-    })
-    resources.append({
-        'title': 'Privacy & Security Resources',
-        'description': 'PII sanitization and compliance guidelines',
-        'url': 'https://keystone.health/privacy',
-    })
+    statute = patient_data.get("statute_domain", "")
+    if statute == "FDCPA":
+        resources.append(
+            {
+                "title": "FDCPA Compliance Guide",
+                "description": "Fair Debt Collection Practices Act compliance information",
+                "url": "https://consumerfinance.gov/fair-debt-collection/",
+            }
+        )
+    elif statute == "NSA":
+        resources.append(
+            {
+                "title": "No Surprises Act Information",
+                "description": "Federal surprise-billing protection information",
+                "url": "https://www.cms.gov/nosurprises",
+            }
+        )
+    elif statute == "IRC_501R":
+        resources.append(
+            {
+                "title": "501(c)(3) Hospital Requirements",
+                "description": "Internal Revenue Service 501(c)(3) hospital guidelines",
+                "url": "https://www.irs.gov/charities/npo/tax-exempt-organizations/501-c-3-charitable-organizations",
+            }
+        )
+    resources.append(
+        {
+            "title": "Keystone Health Knowledge Base",
+            "description": "Comprehensive documentation and tutorials",
+            "url": "https://keystone.health/docs",
+        }
+    )
+    resources.append(
+        {
+            "title": "Privacy & Security Resources",
+            "description": "PII sanitization and compliance guidelines",
+            "url": "https://keystone.health/privacy",
+        }
+    )
     return resources
+
 
 def create_patient_profile_summary(patient_data: dict, keyring: KeyRing) -> dict:
     """Create a comprehensive patient profile summary for user display.
@@ -1183,56 +1159,62 @@ def create_patient_profile_summary(patient_data: dict, keyring: KeyRing) -> dict
         dict with user-friendly profile summary
     """
     profile = {
-        'profile_id': tokenize_pii('profile_generation', f"{datetime.utcnow().timestamp()}", keyring.active_key_id),
-        'created_at': datetime.utcnow().isoformat() + "Z",
-        'patient_info': {
-            'name': _mask_patient_name(patient_data.get('patient', {}).get('name', '')),
-            'dob': _mask_dob(patient_data.get('patient', {}).get('dob', '')),
-            'mrn': _mask_mrn(patient_data.get('patient', {}).get('mrn', '')),
+        "profile_id": tokenize_pii(
+            "profile_generation", f"{datetime.utcnow().timestamp()}", keyring.active_key_id
+        ),
+        "created_at": datetime.utcnow().isoformat() + "Z",
+        "patient_info": {
+            "name": _mask_patient_name(patient_data.get("patient", {}).get("name", "")),
+            "dob": _mask_dob(patient_data.get("patient", {}).get("dob", "")),
+            "mrn": _mask_mrn(patient_data.get("patient", {}).get("mrn", "")),
         },
-        'pending_actions': _determine_pending_actions(patient_data),
-        'next_steps': _generate_next_steps(patient_data),
-        'relevant_resources': _get_relevant_resources(patient_data),
-        'compliance_status': 'PII_SANITIZED',
+        "pending_actions": _determine_pending_actions(patient_data),
+        "next_steps": _generate_next_steps(patient_data),
+        "relevant_resources": _get_relevant_resources(patient_data),
+        "compliance_status": "PII_SANITIZED",
     }
     return profile
 
+
 def _mask_patient_name(name: str) -> str:
     """Mask patient name for display while preserving some identifiability."""
-    if not name or name.strip() == '':
+    if not name or name.strip() == "":
         return "[Name not provided]"
     name = name.strip()
     if len(name) <= 3:
         return name[0] + "***"
     return name[0] + name[1:3].lower() + "***"
 
+
 def _mask_dob(dob: str) -> str:
     """Mask date of birth for display."""
-    if not dob or dob.strip() == '' or dob in ['unknown', 'N/A', '–']:
+    if not dob or dob.strip() == "" or dob in ["unknown", "N/A", "–"]:
         return "[DOB not provided]"
     try:
-        parts = dob.split('/')
+        parts = dob.split("/")
         if len(parts) == 3:
             return f"{parts[2][-2:]}***"
     except:
         pass
-    parts = dob.split('-')
+    parts = dob.split("-")
     if len(parts) == 3:
         return f"***-{parts[1][-2:]}-*{parts[2][-2:]}"
     return "[DOB not provided]"
 
+
 def _mask_mrn(mrn: str) -> str:
     """Mask medical record number for display."""
-    if not mrn or mrn.strip() == '' or mrn in ['unknown', 'N/A', '–']:
+    if not mrn or mrn.strip() == "" or mrn in ["unknown", "N/A", "–"]:
         return "[MRN not provided]"
     mrn = mrn.strip()
     if len(mrn) <= 4:
         return mrn[0] + "***"
     return mrn[0:2] + "***"
 
-def export_patient_packet_from_dict(patient_dict: dict, keyring: KeyRing, \
-                                  include_raw: bool = False, \
-                                  format: str = 'json') -> dict:
+
+def export_patient_packet_from_dict(
+    patient_dict: dict, keyring: KeyRing, include_raw: bool = False, format: str = "json"
+) -> dict:
     """Unified export function that creates a patient packet.
 
     Args:
@@ -1246,19 +1228,19 @@ def export_patient_packet_from_dict(patient_dict: dict, keyring: KeyRing, \
     """
     profile = create_patient_profile_summary(patient_dict, keyring)
     audit_data = {
-        'verdict': patient_dict.get('verdict', 'PASS'),
-        'findings': patient_dict.get('statute_findings', []),
-        'codes': patient_dict.get('codes', []),
+        "verdict": patient_dict.get("verdict", "PASS"),
+        "findings": patient_dict.get("statute_findings", []),
+        "codes": patient_dict.get("codes", []),
     }
     audit_report = export_audit_report(audit_data, keyring, format=format)
     packet = {
-        'profile': profile,
-        'audit_report': audit_report,
-        'packet_metadata': {
-            'packet_id': profile['profile_id'],
-            'generated_at': profile['created_at'],
-            'format': format,
-            'compliance': 'PII_SANITIZED',
-        }
+        "profile": profile,
+        "audit_report": audit_report,
+        "packet_metadata": {
+            "packet_id": profile["profile_id"],
+            "generated_at": profile["created_at"],
+            "format": format,
+            "compliance": "PII_SANITIZED",
+        },
     }
     return packet

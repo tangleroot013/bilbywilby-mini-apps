@@ -26,9 +26,9 @@ def _load(name: str) -> dict:
 def test_real_world_manifest_is_sorted_and_matches_both_dirs() -> None:
     for d in (POND, ASSETS):
         manifest = (d / "REAL_WORLD.sha256").read_text(encoding="utf-8")
-        lines = [l for l in manifest.splitlines() if l.strip()]
+        lines = [length_bytes for length_bytes in manifest.splitlines() if length_bytes.strip()]
         assert lines == sorted(lines), f"REAL_WORLD.sha256 not LC_ALL=C whole-line sorted in {d}"
-        names = [l.split("  ", 1)[1] for l in lines]
+        names = [length_bytes.split("  ", 1)[1] for length_bytes in lines]
         assert sorted(names) == sorted(FILES)
         for line in lines:
             digest, name = line.split("  ", 1)
@@ -58,7 +58,9 @@ def test_program_parameters_have_provenance_and_verified_dates() -> None:
         assert src.get("data_pond_source_id", "").startswith("PS-"), key
         assert src.get("publisher"), key
         # must carry a real value
-        assert any(k in param for k in ("value", "valuesByHouseholdSize", "values_by_household_size")), key
+        assert any(
+            k in param for k in ("value", "valuesByHouseholdSize", "values_by_household_size")
+        ), key
 
 
 def test_py2027_rate_filings_are_real_and_sourced() -> None:
@@ -111,6 +113,7 @@ def test_rating_areas_counties_have_valid_fips_and_no_unpopulated_sentinel() -> 
         assert r["data_mode"] != "UNPOPULATED"
     assert len(counties) == 67
 
+
 import importlib.util
 import shutil
 import sys
@@ -158,7 +161,9 @@ def test_bridge_golden_immutability_real_world_flags_additive() -> None:
     bridge_path = ROOT / "app/src/main/python/pa_audit/bridge.py"
     bridge = _load_module_from_path("keystone_bridge_repo", bridge_path)
     golden = json.loads((ROOT / "tests/fixtures/audit_bundle_ok.v1.json").read_text())
-    req = json.dumps({"schema_version": 1, "claim_id": "CLM-2026-0001", "service_date": "2025-03-10"})
+    req = json.dumps(
+        {"schema_version": 1, "claim_id": "CLM-2026-0001", "service_date": "2025-03-10"}
+    )
     out = json.loads(bridge.run_audit_json(req))
     # golden contract unchanged
     assert out["schema_version"] == golden["schema_version"] == 1
@@ -174,7 +179,9 @@ def test_bridge_golden_immutability_real_world_flags_additive() -> None:
     assert out["real_world_flags"]["work_engagement"]["hours_per_month"] == 80
 
     # schema mismatch error envelope unchanged
-    err_out = json.loads(bridge.run_audit_json(json.dumps({"schema_version": 999, "claim_id": "CLM-2026-0001"})))
+    err_out = json.loads(
+        bridge.run_audit_json(json.dumps({"schema_version": 999, "claim_id": "CLM-2026-0001"}))
+    )
     assert err_out["status"] == "error"
     assert err_out["sol"] is None
     assert err_out["findings"] == []

@@ -169,9 +169,8 @@ class PiiSanitizerTests(unittest.TestCase):
             )
 
     def test_env_key_missing_and_malformed(self):
-        with mock.patch.dict(os.environ, {}, clear=True):
-            with self.assertRaises(PiiKeyError):
-                load_key_from_env()
+        with mock.patch.dict(os.environ, {}, clear=True), self.assertRaises(PiiKeyError):
+            load_key_from_env()
         with mock.patch.dict(os.environ, {KEY_ENV_VAR: "not-hex"}):
             with self.assertRaises(PiiKeyError):
                 load_key_from_env()
@@ -207,9 +206,7 @@ class ClaimRecordTests(unittest.TestCase):
         self.assertEqual(record.patient.state, "PA")
         self.assertEqual(record.provider.state, "PA")
         self.assertEqual(record.debt.principal_cents, 123456)
-        self.assertEqual(
-            record.debt.date_of_service, dt.date(2024, 3, 1)
-        )
+        self.assertEqual(record.debt.date_of_service, dt.date(2024, 3, 1))
         self.assertEqual(record.debt.eca_type, EcaType.CREDIT_REPORTING)
         self.assertEqual(record.service_lines[0].charge_cents, 123456)
         self.assertEqual(record.received_at, dt.date(2024, 7, 1))
@@ -246,9 +243,7 @@ class ClaimRecordTests(unittest.TestCase):
 
     def test_key_rotation_breaks_joinability(self):
         first = self.parse(raw_record(record_id="A"))
-        second = ClaimRecord.from_dict(
-            raw_record(record_id="B"), PiiSanitizer(OTHER_KEY)
-        )
+        second = ClaimRecord.from_dict(raw_record(record_id="B"), PiiSanitizer(OTHER_KEY))
         self.assertNotEqual(first.patient.ssn, second.patient.ssn)
 
     def test_tokens_independent_of_parse_path(self):
@@ -259,9 +254,7 @@ class ClaimRecordTests(unittest.TestCase):
         self.assertEqual(direct.ssn, record.patient.ssn)
 
     def test_absent_sentinels_are_not_hashed(self):
-        record = self.parse(
-            raw_record(patient={"name": "N/A", "ssn": "unknown", "dob": ""})
-        )
+        record = self.parse(raw_record(patient={"name": "N/A", "ssn": "unknown", "dob": ""}))
         self.assertIsNone(record.patient.name)
         self.assertIsNone(record.patient.ssn)
         self.assertIsNone(record.patient.dob)
@@ -371,16 +364,12 @@ class BatchParsingTests(unittest.TestCase):
         self.assertEqual([record.record_id for record in records], ["A", "B"])
 
     def test_bare_array(self):
-        records = parse_records(
-            [raw_record(record_id="A")], self.sanitizer
-        )
+        records = parse_records([raw_record(record_id="A")], self.sanitizer)
         self.assertEqual(len(records), 1)
 
     def test_batch_rejects_unknown_key(self):
         with self.assertRaises(SchemaError):
-            parse_records(
-                {"records": [], "extra": True}, self.sanitizer
-            )
+            parse_records({"records": [], "extra": True}, self.sanitizer)
 
     def test_batch_error_path_includes_index(self):
         with self.assertRaises(SchemaError) as ctx:

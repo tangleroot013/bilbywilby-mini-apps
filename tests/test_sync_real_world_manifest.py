@@ -1,5 +1,4 @@
 import hashlib
-import json
 import os
 import subprocess
 import sys
@@ -75,11 +74,19 @@ def test_check_detects_drift_and_unsorted_manifest() -> None:
         (dst / "a.json").write_text('{"a":999}\n', encoding="utf-8")
         bad = _run("--repo-root", str(repo), "--check", cwd=repo)
         assert bad.returncode != 0
-        assert "drift" in (bad.stderr + bad.stdout).lower() or "mismatch" in (bad.stderr + bad.stdout).lower()
+        assert (
+            "drift" in (bad.stderr + bad.stdout).lower()
+            or "mismatch" in (bad.stderr + bad.stdout).lower()
+        )
         # restore then break sort (non-whole-line sorted)
         (dst / "a.json").write_text((src / "a.json").read_text(encoding="utf-8"), encoding="utf-8")
         (src / "REAL_WORLD.sha256").write_text(
-            "\n".join(reversed((src / "REAL_WORLD.sha256").read_text(encoding="utf-8").strip().splitlines())) + "\n",
+            "\n".join(
+                reversed(
+                    (src / "REAL_WORLD.sha256").read_text(encoding="utf-8").strip().splitlines()
+                )
+            )
+            + "\n",
             encoding="utf-8",
         )
         bad2 = _run("--repo-root", str(repo), "--check", cwd=repo)
@@ -108,6 +115,7 @@ def test_rejects_symlink_entry() -> None:
         assert r.returncode != 0
         assert "symlink" in (r.stderr + r.stdout).lower()
 
+
 def test_check_detects_crlf_and_duplicate_manifest_entries() -> None:
     with tempfile.TemporaryDirectory() as td:
         repo = Path(td)
@@ -124,7 +132,11 @@ def test_check_detects_crlf_and_duplicate_manifest_entries() -> None:
         (dst / "REAL_WORLD.sha256").write_text(good, encoding="utf-8")
         bad = _run("--repo-root", str(repo), "--check", cwd=repo)
         assert bad.returncode != 0
-        assert "crlf" in (bad.stderr + bad.stdout).lower() or "malformed" in (bad.stderr + bad.stdout).lower() or "newline" in (bad.stderr + bad.stdout).lower()
+        assert (
+            "crlf" in (bad.stderr + bad.stdout).lower()
+            or "malformed" in (bad.stderr + bad.stdout).lower()
+            or "newline" in (bad.stderr + bad.stdout).lower()
+        )
         # duplicate entry
         dup = good + good
         (src / "REAL_WORLD.sha256").write_text(dup, encoding="utf-8")

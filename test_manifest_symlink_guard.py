@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent
 SCRIPT_PATH = REPO_ROOT / "scripts" / "verify_manifest_and_leaks.sh"
@@ -20,7 +20,9 @@ class TestManifestSymlinkGuard(unittest.TestCase):
     def tearDown(self) -> None:
         self.tmp.cleanup()
 
-    def _run_script(self, mode: str, manifest_path: Path, cwd: Path | None = None) -> subprocess.CompletedProcess[str]:
+    def _run_script(
+        self, mode: str, manifest_path: Path, cwd: Path | None = None
+    ) -> subprocess.CompletedProcess[str]:
         env = os.environ.copy()
         env["LC_ALL"] = "C"
         env["REPO_ROOT"] = str(self.root)
@@ -54,6 +56,7 @@ class TestManifestSymlinkGuard(unittest.TestCase):
 
     def test_write_refuses_indexed_symlink_in_git_repo(self) -> None:
         import shutil
+
         if shutil.which("git") is None:
             self.skipTest("git not available")
 
@@ -92,7 +95,9 @@ class TestManifestSymlinkGuard(unittest.TestCase):
     def _init_git_repo(self) -> None:
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
         subprocess.run(["git", "config", "user.name", "test"], cwd=self.root, check=True)
-        subprocess.run(["git", "config", "user.email", "test@example.invalid"], cwd=self.root, check=True)
+        subprocess.run(
+            ["git", "config", "user.email", "test@example.invalid"], cwd=self.root, check=True
+        )
         subprocess.run(["git", "add", "real.txt"], cwd=self.root, check=True)
         subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=self.root, check=True)
 
@@ -112,8 +117,6 @@ class TestManifestSymlinkGuard(unittest.TestCase):
         self.assertIn("symlinked manifest refused:", res.stderr)
         self.assertTrue(manifest_link.is_symlink())
         self.assertEqual(outside_manifest.read_text(encoding="utf-8"), outside_sentinel)
-
-
 
     def test_check_refuses_symlinked_parent_dir_for_missing_entry(self) -> None:
         real_dir = self.root / "real_dir"

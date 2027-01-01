@@ -74,21 +74,21 @@ from schema import KeyRing, tokenize_pii, verify_pii_token
 
 # Initialize keyring
 ring = KeyRing(
-    active_key_id='k-2026-q1',
-    keys={'k-2026-q1': b''.join(['0x' + 'ab'[i%16] for i in range(32)])}
+    active_key_id="k-2026-q1",
+    keys={"k-2026-q1": b"".join(["0x" + "ab"[i % 16] for i in range(32)])},
 )
 
 # Tokenize a value
-token = tokenize_pii('patient.ssn', '123-45-6789', ring)
+token = tokenize_pii("patient.ssn", "123-45-6789", ring)
 print(f"Token: {token['token'][:16]}...")  # First 16 chars
 
 # Verify the token
-verified = verify_pii_token('patient.ssn', '123-45-6789', tok, ring)
+verified = verify_pii_token("patient.ssn", "123-45-6789", tok, ring)
 print(f"Verified: {verified}")  # True
 
 # Rekey to new key
-ring_v2 = KeyRing(active_key_id='k-2026-q2', keys={...})
-new_tok = rekey_pii_token('patient.ssn', '123-45-6789', tok, ring_v2, target_key_id='k-2026-q2')
+ring_v2 = KeyRing(active_key_id="k-2026-q2", keys={...})
+new_tok = rekey_pii_token("patient.ssn", "123-45-6789", tok, ring_v2, target_key_id="k-2026-q2")
 print(f"New token key_id: {new_tok['key_id']}")  # k-2026-q2
 ```
 
@@ -99,5 +99,5 @@ from schema import PiiSanitizer, load_key_from_env
 # Load key from environment
 sanitizer = PiiSanitizer.from_env()
 # Or from file
-sanitizer = PiiSanitizer.from_key_file('/path/to/keyfile')
+sanitizer = PiiSanitizer.from_key_file("/path/to/keyfile")
 ```

@@ -41,7 +41,10 @@ def test_pdf_exports_exist_and_are_valid() -> None:
         "LAYMANS_GUIDE.pdf",
         "Primary_Source_Data_Pond_Complete.pdf",
     ]
-    expected += sorted(f"Category_{cat}.pdf" for cat in json.loads(CATALOG.read_text(encoding="utf-8"))["category_descriptions"])
+    expected += sorted(
+        f"Category_{cat}.pdf"
+        for cat in json.loads(CATALOG.read_text(encoding="utf-8"))["category_descriptions"]
+    )
     for name in expected:
         path = PDF_DIR / name
         assert path.is_file(), f"Missing PDF export: {name}"

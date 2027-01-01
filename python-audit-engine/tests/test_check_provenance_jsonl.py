@@ -11,7 +11,7 @@ SCRIPTS_DIR = pathlib.Path(__file__).resolve().parents[2] / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPTS_DIR))
 
-import check_provenance_jsonl  # noqa: E402
+import check_provenance_jsonl
 
 
 class TestCheckProvenanceJsonl(unittest.TestCase):
@@ -69,7 +69,9 @@ class TestCheckProvenanceJsonl(unittest.TestCase):
     def test_blank_line_policy(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             target = pathlib.Path(tmp) / "blank.jsonl"
-            target.write_text('{"event":"seed","seq":0}\n\n{"event":"next","seq":1}\n', encoding="utf-8")
+            target.write_text(
+                '{"event":"seed","seq":0}\n\n{"event":"next","seq":1}\n', encoding="utf-8"
+            )
             strict_errors = check_provenance_jsonl.validate_provenance_file(target)
             self.assertTrue(any("blank line not allowed" in e for e in strict_errors))
             relaxed_errors = check_provenance_jsonl.validate_provenance_file(

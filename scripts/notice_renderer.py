@@ -3,10 +3,12 @@
 
 Fleshes out the NOTICE_RENDERER_MODULE placeholder with a safe, testable contract.
 """
+
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Mapping, Sequence
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -60,18 +62,18 @@ def render_question_notice(
 - **Do not pay the difference yet until you get a written explanation.**
 - Call and ask for an itemized bill and the appeal deadline.
 
-Date: {docs.get('denial_notice', {}).get('notice_date', '[DATE]')}
-To: {case.get('insurer', {}).get('name', '[INSURER]')} Appeals/Grievances
-From: {case.get('patient', {}).get('name', '[PATIENT]')}
-RE: Bill {docs.get('bill', {}).get('id', '[BILL]')} / EOB {docs.get('eob', {}).get('id', '[EOB]')} / Notice {docs.get('denial_notice', {}).get('id', '[NOTICE]')}
+Date: {docs.get("denial_notice", {}).get("notice_date", "[DATE]")}
+To: {case.get("insurer", {}).get("name", "[INSURER]")} Appeals/Grievances
+From: {case.get("patient", {}).get("name", "[PATIENT]")}
+RE: Bill {docs.get("bill", {}).get("id", "[BILL]")} / EOB {docs.get("eob", {}).get("id", "[EOB]")} / Notice {docs.get("denial_notice", {}).get("id", "[NOTICE]")}
 
 ## What I found (check this)
-- Verdict: {finding.get('verdict', 'Question this')}
-- {finding.get('headline', '')}
-- Arithmetic: {why.get('arithmetic', '')}
+- Verdict: {finding.get("verdict", "Question this")}
+- {finding.get("headline", "")}
+- Arithmetic: {why.get("arithmetic", "")}
 
 ## Why I am asking
-{why.get('rule', '')}
+{why.get("rule", "")}
 
 ## Phone call script (copy/read aloud)
 {_as_lines(call_lines)}
@@ -82,19 +84,25 @@ RE: Bill {docs.get('bill', {}).get('id', '[BILL]')} / EOB {docs.get('eob', {}).g
 3. Provide a written response citing the specific rule or contract provision used.
 
 ## Next steps
-{_as_lines(next_steps) if next_steps else '- Save your bill, EOB, and denial notice.'}
+{_as_lines(next_steps) if next_steps else "- Save your bill, EOB, and denial notice."}
 
 ## Sources (for reference)
-{_as_lines([f"{c['id']}: {c['title']} — {c['url']}" for c in citations]) if citations else '- (none provided)'}
+{_as_lines([f"{c['id']}: {c['title']} — {c['url']}" for c in citations]) if citations else "- (none provided)"}
 
 ## Limitations
 {_as_lines(limitations)}
 """
     call_script_fields = tuple(
-        {"label": k, "value": str(v)} for k, v in {
-            "who_to_call": call_script.get("who_to_call", case.get("insurer", {}).get("name", "[INSURER/PROVIDER]")),
+        {"label": k, "value": str(v)}
+        for k, v in {
+            "who_to_call": call_script.get(
+                "who_to_call", case.get("insurer", {}).get("name", "[INSURER/PROVIDER]")
+            ),
             "reference": call_script.get("reference", docs.get("eob", {}).get("id", "[REFERENCE]")),
-            "question": call_script.get("question", "Why is the amount I owe different from my EOB, and what is the appeal deadline?"),
+            "question": call_script.get(
+                "question",
+                "Why is the amount I owe different from my EOB, and what is the appeal deadline?",
+            ),
             "note_to_record": "Date, person name, reference number",
         }.items()
     )

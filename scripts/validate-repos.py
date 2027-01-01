@@ -5,6 +5,7 @@ Checks: manifest JSON + id shape, entry/icon files, PNG icon squareness/size,
 JS syntax (node --check on .mjs copies), no external script/style URLs in
 index.html (anchors are fine), and catalog.json freshness.
 """
+
 import json
 import pathlib
 import re
@@ -16,7 +17,7 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
-from catalog import build_catalog  # noqa: E402
+from catalog import build_catalog
 
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$")
 errors = []
@@ -34,7 +35,9 @@ def check_js(path, tmpdir):
     if shutil.which("node") is None:
         warnings.append(f"{path}: node not found, skipped JS syntax check")
         return
-    dest = tmpdir / (path.name.replace(".js", "") + "-" + str(abs(hash(str(path))) % 99999) + ".mjs")
+    dest = tmpdir / (
+        path.name.replace(".js", "") + "-" + str(abs(hash(str(path))) % 99999) + ".mjs"
+    )
     shutil.copy2(path, dest)
     r = subprocess.run(["node", "--check", str(dest)], capture_output=True, text=True)
     if r.returncode != 0:
@@ -72,7 +75,9 @@ def main():
                 errors.append(f"{label}: entry file missing: {entry.name}")
             html = entry.read_text(encoding="utf-8", errors="ignore") if entry.exists() else ""
             for mm in re.finditer(r'<(?:script|link)[^>]+(?:src|href)="(https?://[^"]+)"', html):
-                errors.append(f"{label}: external script/style ref (offline rule): {mm.group(1)[:80]}")
+                errors.append(
+                    f"{label}: external script/style ref (offline rule): {mm.group(1)[:80]}"
+                )
         # icon: PNG must be square >=192; SVG accepted for plugins
         icon = m.get("icon") or ""
         if icon:

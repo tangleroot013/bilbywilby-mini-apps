@@ -274,7 +274,8 @@ class TestInvalidInputs(unittest.TestCase):
         codes = [f["code"] for f in result["findings"]]
         self.assertIn("UNKNOWN_CLOCK_BASIS", codes)
         errors = [
-            f["message"] for f in result["findings"]
+            f["message"]
+            for f in result["findings"]
             if f["code"] == "UNKNOWN_CLOCK_BASIS" and f["severity"] == "ERROR"
         ]
         self.assertTrue(errors)
@@ -292,7 +293,8 @@ class TestInvalidInputs(unittest.TestCase):
         codes = [f["code"] for f in result["findings"]]
         self.assertIn("UNKNOWN_PROGRAM", codes)
         errors = [
-            f["message"] for f in result["findings"]
+            f["message"]
+            for f in result["findings"]
             if f["code"] == "UNKNOWN_PROGRAM" and f["severity"] == "ERROR"
         ]
         self.assertTrue(errors)

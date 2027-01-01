@@ -23,11 +23,11 @@ import tempfile
 import urllib.error
 import urllib.request
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import datetime, timezone
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from datetime import UTC, datetime
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
-from typing import Iterable
 
 QUANT_2 = Decimal("0.01")
 QUANT_4 = Decimal("0.0001")
@@ -387,11 +387,13 @@ def aggregate_dataset(rows: list[NormalizedRow]) -> dict:
             "active_hios_issuers": sorted(by_area_issuers.get(ra_id, set())),
             "avg_silver_benchmark": str(avg_ra_silver) if avg_ra_silver is not None else None,
             "total_enrollment": by_area_enrollment.get(ra_id, 0),
-            "data_mode": "LIVE_INGESTED" if vals or by_area_enrollment.get(ra_id, 0) else "UNPOPULATED",
+            "data_mode": "LIVE_INGESTED"
+            if vals or by_area_enrollment.get(ra_id, 0)
+            else "UNPOPULATED",
         }
 
     return {
-        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "generated_at_utc": datetime.now(UTC).isoformat(),
         "data_mode": "LIVE_INGESTED",
         "replaces_sample_seed": True,
         "county_hios_records": records_out,

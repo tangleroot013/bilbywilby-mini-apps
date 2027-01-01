@@ -2,12 +2,12 @@ from __future__ import annotations
 
 import hashlib
 import os
-from pathlib import Path
 import shutil
 import stat
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent
 SCRIPT_PATH = REPO_ROOT / "scripts" / "verify_manifest_and_leaks.sh"
@@ -24,7 +24,9 @@ class TestManifestAndLeakGuard(unittest.TestCase):
     def tearDown(self) -> None:
         self.tmp.cleanup()
 
-    def _run_script(self, mode: str, extra_env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    def _run_script(
+        self, mode: str, extra_env: dict[str, str] | None = None
+    ) -> subprocess.CompletedProcess[str]:
         env = os.environ.copy()
         env["LC_ALL"] = "C"
         env["REPO_ROOT"] = str(self.root)
@@ -93,7 +95,9 @@ class TestManifestAndLeakGuard(unittest.TestCase):
 
         subprocess.run(["git", "init", "-q"], cwd=self.root, check=True)
         subprocess.run(["git", "config", "user.name", "test"], cwd=self.root, check=True)
-        subprocess.run(["git", "config", "user.email", "test@example.invalid"], cwd=self.root, check=True)
+        subprocess.run(
+            ["git", "config", "user.email", "test@example.invalid"], cwd=self.root, check=True
+        )
         subprocess.run(["git", "add", "a.txt", "b.txt"], cwd=self.root, check=True)
         subprocess.run(["git", "commit", "-q", "-m", "init"], cwd=self.root, check=True)
         self.assertEqual(self._run_script("write").returncode, 0)

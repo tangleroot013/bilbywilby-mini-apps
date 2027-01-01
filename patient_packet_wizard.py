@@ -1,32 +1,34 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
 import hashlib
 import hmac
 import json
 import os
-import os as os_module
 import pathlib
-import stat
 import tempfile
-from typing import Any, Mapping, Optional, Sequence, Tuple
-
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from typing import Any
 
 # ── Core KeyRing ──────────────────────────────────────────────────────
+
 
 @dataclass(frozen=True)
 class KeyRing:
     """Immutable key container for HMAC-SHA256 tokenization."""
+
     active_key_id: str
     keys: Mapping[str, bytes]
 
 
 # ── Resource links for user guides ─────────────────────────────────────
 
+
 @dataclass(frozen=True)
 class ResourceLink:
     """A curated external resource link for wizard sidebars."""
+
     title: str
     url: str
     category: str  # "Federal", "State", "Internal", "Reference"
@@ -35,9 +37,11 @@ class ResourceLink:
 
 # ── Wizard state container ────────────────────────────────────────────
 
+
 @dataclass
 class WizardState:
     """Captures the full user-profile + claim snapshot at wizard save time."""
+
     packet_id: str
     state_code: str = "PA"
     rating_area: str = ""
@@ -51,19 +55,21 @@ class WizardState:
     surprise_bill_flag: bool = False
     denial_code: str = ""
     billed_amount_cents: int = 0
-    allowed_amount_cents: Optional[int] = None
-    patient_responsibility_cents: Optional[int] = None
+    allowed_amount_cents: int | None = None
+    patient_responsibility_cents: int | None = None
     metadata: Mapping[str, Any] = field(default_factory=dict)
 
 
 # ── Patient packet (export) ───────────────────────────────────────────
 
+
 @dataclass(frozen=True)
 class PatientPacket:
     """Structured, privacy-safe packet ready for export or audit attachment."""
+
     packet_id: str
     generated_at_utc: str
-    key_id: Optional[str]
+    key_id: str | None
     profile_summary: dict[str, Any]
     tokenized_identifiers: dict[str, str]
     feedback: list[str]
@@ -74,19 +80,20 @@ class PatientPacket:
 
 # ── Low-level helpers ────────────────────────────────────────────────
 
+
 def _hmac_token(field_name: str, value: str, keyring: KeyRing) -> str:
     """Deterministic HMAC-SHA256 token for a field-value pair.
 
     Returns token in format: tok_{active_key_id}_{first_16_hex_chars_of_sha256_digest}
     """
     secret = keyring.keys[keyring.active_key_id]
-    digest = hmac.new(
-        secret, f"{field_name}:{value}".encode("utf-8"), hashlib.sha256
-    ).hexdigest()[:16]  # Truncate to 16 hex chars for compact token
+    digest = hmac.new(secret, f"{field_name}:{value}".encode(), hashlib.sha256).hexdigest()[
+        :16
+    ]  # Truncate to 16 hex chars for compact token
     return f"tok_{keyring.active_key_id}_{digest}"
 
 
-def _mask_mrn(mrn: Optional[str]) -> str:
+def _mask_mrn(mrn: str | None) -> str:
     """Display-safe mask for medical-record numbers."""
     if not mrn:
         return "MISSING"
@@ -97,21 +104,27 @@ def _mask_mrn(mrn: Optional[str]) -> str:
 def determine_pending_actions(state: object) -> list[str]:
     """Return a prioritized list of pending-document or compliance actions."""
     actions: list[str] = []
-    state_dict = state if isinstance(state, dict) else {
-        "eob_attached": getattr(state, "eob_attached", False),
-        "itemized_bill_attached": getattr(state, "itemized_bill_attached", False),
-        "sbc_or_eoc_attached": getattr(state, "sbc_or_eoc_attached", False),
-        "allowed_amount_cents": getattr(state, "allowed_amount_cents", None),
-        "denial_code": getattr(state, "denial_code", ""),
-        "metadata": getattr(state, "metadata", {}),
-    }
+    state_dict = (
+        state
+        if isinstance(state, dict)
+        else {
+            "eob_attached": getattr(state, "eob_attached", False),
+            "itemized_bill_attached": getattr(state, "itemized_bill_attached", False),
+            "sbc_or_eoc_attached": getattr(state, "sbc_or_eoc_attached", False),
+            "allowed_amount_cents": getattr(state, "allowed_amount_cents", None),
+            "denial_code": getattr(state, "denial_code", ""),
+            "metadata": getattr(state, "metadata", {}),
+        }
+    )
 
     if not state_dict["eob_attached"]:
         actions.append("Attach payer Explanation of Benefits (EOB) with CARC/RARC codes.")
     if not state_dict["itemized_bill_attached"]:
         actions.append("Request UB-04 / CMS-1500 itemized bill with HCPCS/CPT modifiers.")
     if not state_dict["sbc_or_eoc_attached"]:
-        actions.append("Attach Evidence of Coverage (EOC) or Summary of Benefits (SBC) for cost-share rules.")
+        actions.append(
+            "Attach Evidence of Coverage (EOC) or Summary of Benefits (SBC) for cost-share rules."
+        )
     if state_dict["allowed_amount_cents"] is None:
         actions.append("Record allowed amount or Medicare MPFS benchmark for FMV comparison.")
     if state_dict["denial_code"] and not state_dict["metadata"].get("appeal_deadline"):
@@ -127,9 +140,13 @@ def generate_next_steps(state: object, pending_actions: list[str]) -> list[str]:
     if pending_actions:
         steps.append("1. Close missing-document gaps before submitting an external or IDR packet.")
     if getattr(state, "surprise_bill_flag", False) or getattr(state, "out_of_network_flag", False):
-        steps.append("2. Run No Surprises Act (45 CFR Part 149) and state out-of-network balance-bill checks.")
+        steps.append(
+            "2. Run No Surprises Act (45 CFR Part 149) and state out-of-network balance-bill checks."
+        )
     if getattr(state, "state_code", "") == "PA":
-        steps.append("3. Cross-check PA consumer protections (Act 252 disclosures, SB 1071 cost-share caps, PID filing path).")
+        steps.append(
+            "3. Cross-check PA consumer protections (Act 252 disclosures, SB 1071 cost-share caps, PID filing path)."
+        )
     steps.append("4. Compute SHA-256 checksum sidecar and record packet hash in your audit ledger.")
     return steps
 
@@ -167,24 +184,29 @@ def build_feedback(state: object, pending_actions: list[str]) -> list[str]:
     notes: list[str] = []
     pending_count = len(pending_actions)
     completeness = max(0, 100 - pending_count * 20)
-    notes.append(f"Packet completeness score: {completeness}/100 ({pending_count} pending action(s)).")
+    notes.append(
+        f"Packet completeness score: {completeness}/100 ({pending_count} pending action(s))."
+    )
     billed = getattr(state, "billed_amount_cents", 0) or 0
     allowed = getattr(state, "allowed_amount_cents", None)
     if allowed is not None:
         spread = billed - allowed
         notes.append(f"Billed-to-allowed spread: ${spread / 100:.2f}.")
     if not getattr(state, "demographics_present", False):
-        notes.append("Demographic/subscriber header fields are incomplete; verify before external export.")
+        notes.append(
+            "Demographic/subscriber header fields are incomplete; verify before external export."
+        )
     return notes
 
 
 # ── Patient-packet builder ────────────────────────────────────────────
 
+
 def export_patient_packet(
     state: object,
     *,
     raw_identifiers: Mapping[str, str] | None = None,
-    keyring: Optional[KeyRing] = None,
+    keyring: KeyRing | None = None,
 ) -> PatientPacket:
     """Build a privacy-safe PatientPacket from a WizardState (or duck-typed dict)."""
     tokenized: dict[str, str] = {}
@@ -207,15 +229,21 @@ def export_patient_packet(
         "rating_area": getattr(state, "rating_area", "") or "UNSET",
         "plan_type": getattr(state, "plan_type", "") or "UNSET",
         "coverage_year": getattr(state, "coverage_year", 2026),
-        "mrn_display": _mask_mrn(raw_identifiers.get("mrn") if raw_identifiers else getattr(state, "mrn", None)),
-        "billed_amount_usd": round(getattr(state, "billed_amount_cents", 0) / 100, 2) if getattr(state, "billed_amount_cents", 0) else None,
-        "allowed_amount_usd": None if getattr(state, "allowed_amount_cents", None) is None else round(getattr(state, "allowed_amount_cents", 0) / 100, 2),
+        "mrn_display": _mask_mrn(
+            raw_identifiers.get("mrn") if raw_identifiers else getattr(state, "mrn", None)
+        ),
+        "billed_amount_usd": round(getattr(state, "billed_amount_cents", 0) / 100, 2)
+        if getattr(state, "billed_amount_cents", 0)
+        else None,
+        "allowed_amount_usd": None
+        if getattr(state, "allowed_amount_cents", None) is None
+        else round(getattr(state, "allowed_amount_cents", 0) / 100, 2),
         "denial_code": getattr(state, "denial_code", "") or None,
     }
 
     return PatientPacket(
         packet_id=getattr(state, "packet_id", "UNKNOWN"),
-        generated_at_utc=datetime.now(timezone.utc).isoformat(),
+        generated_at_utc=datetime.now(UTC).isoformat(),
         key_id=getattr(keyring, "active_key_id", None) if keyring else None,
         profile_summary=profile_summary,
         tokenized_identifiers=tokenized,
@@ -291,7 +319,7 @@ def export_packet_bundle(packet: object, out_dir: pathlib.Path) -> dict[str, str
 
     payload = {
         "packet_id": pid,
-        "generated_at_utc": getattr(packet, "generated_at_utc", datetime.now(timezone.utc).isoformat()),
+        "generated_at_utc": getattr(packet, "generated_at_utc", datetime.now(UTC).isoformat()),
         "key_id": getattr(packet, "key_id", "MASKED_ONLY"),
         "profile_summary": getattr(packet, "profile_summary", {}),
         "tokenized_identifiers": getattr(packet, "tokenized_identifiers", {}),
@@ -299,7 +327,9 @@ def export_packet_bundle(packet: object, out_dir: pathlib.Path) -> dict[str, str
         "pending_actions": getattr(packet, "pending_actions", []),
         "next_steps": getattr(packet, "next_steps", []),
         "resources": [
-            r.__dict__ if hasattr(r, "__dict__") else {"title": r, "url": "", "category": "", "note": ""}
+            r.__dict__
+            if hasattr(r, "__dict__")
+            else {"title": r, "url": "", "category": "", "note": ""}
             for r in getattr(packet, "resources", [])
         ],
     }
@@ -316,7 +346,7 @@ def export_packet_bundle(packet: object, out_dir: pathlib.Path) -> dict[str, str
 
     json_digest = hashlib.sha256(json_bytes).hexdigest()
     md_digest = hashlib.sha256(md_bytes).hexdigest()
-    manifest = f"{json_digest}  {json_path.name}\n{md_digest}  {md_path.name}\n".encode("utf-8")
+    manifest = f"{json_digest}  {json_path.name}\n{md_digest}  {md_path.name}\n".encode()
     _atomic_write_bytes(sha_path, manifest)
 
     return {"json": str(json_path), "markdown": str(md_path), "sha256": str(sha_path)}
@@ -341,6 +371,7 @@ __all__: list[str] = [
 
 
 # ── CLI entry-point (optional) ────────────────────────────────────────
+
 
 def _cli_entry() -> None:
     """Minimal CLI: given a JSON state file, emit a Markdown packet + SHA sidecar."""

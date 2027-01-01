@@ -4,7 +4,11 @@ import os
 from pathlib import Path
 from typing import Any
 
-from audit_prevalence_runner import AuditPipelineEnforcer, finalize_active_enforcer, get_active_enforcer
+from audit_prevalence_runner import (
+    AuditPipelineEnforcer,
+    finalize_active_enforcer,
+    get_active_enforcer,
+)
 
 
 def pytest_configure(config: Any) -> None:

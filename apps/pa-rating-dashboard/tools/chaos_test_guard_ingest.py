@@ -4,10 +4,9 @@
 Asserts malformed input degrades into skips/loud hits, never crashes,
 hangs, or writes partial output. Run: python3 chaos_test_guard_ingest.py
 """
+
 from __future__ import annotations
 
-import csv
-import io
 import random
 import sys
 from decimal import Decimal
@@ -28,29 +27,50 @@ def test_ingest_chaos() -> None:
     cases = {
         "empty_file": b"",
         "header_only": (hdr + "\n").encode(),
-        "bad_fips_and_missing_hios": make_csv(hdr, [
-            "99999,12345AB0000001,Silver,100.00,1.0,10",
-            "42077,,Silver,100.00,1.0,10",
-            ",,,,,",
-        ]),
-        "garbage_amounts": make_csv(hdr, [
-            "42077,12345AB0000001,Silver,not-a-number,%%% ,abc",
-            "42001,67890CD0000002,Silver,$1,234.56,\"1,000\"",
-        ]),
-        "quoted_commas_and_bom": b"\xef\xbb\xbf" + make_csv(hdr, [
-            '"42077","12345AB0000001","Silver","$512.34","8.25%","1,200"',
-        ]),
-        "cp1252_bytes": "county_fips,hios_plan_id,metal_level,silver_benchmark,enrollment\n42077,12345AB0000001,Silver,512.34,50\n".encode("cp1252"),
-        "huge_field": make_csv(hdr, [
-            "42077,12345AB0000001,Silver," + ("9" * 5000) + ",1.0,10",
-        ]),
-        "dup_rows": make_csv(hdr, [
-            "42077,12345AB0000001,Silver,500.00,5.0,100",
-            "42077,12345AB0000001,Silver,500.00,5.0,100",
-        ]),
-        "negative_and_zero": make_csv(hdr, [
-            "42077,12345AB0000001,Silver,-50.00,-1.5,-5",
-        ]),
+        "bad_fips_and_missing_hios": make_csv(
+            hdr,
+            [
+                "99999,12345AB0000001,Silver,100.00,1.0,10",
+                "42077,,Silver,100.00,1.0,10",
+                ",,,,,",
+            ],
+        ),
+        "garbage_amounts": make_csv(
+            hdr,
+            [
+                "42077,12345AB0000001,Silver,not-a-number,%%% ,abc",
+                '42001,67890CD0000002,Silver,$1,234.56,"1,000"',
+            ],
+        ),
+        "quoted_commas_and_bom": b"\xef\xbb\xbf"
+        + make_csv(
+            hdr,
+            [
+                '"42077","12345AB0000001","Silver","$512.34","8.25%","1,200"',
+            ],
+        ),
+        "cp1252_bytes": "county_fips,hios_plan_id,metal_level,silver_benchmark,enrollment\n42077,12345AB0000001,Silver,512.34,50\n".encode(
+            "cp1252"
+        ),
+        "huge_field": make_csv(
+            hdr,
+            [
+                "42077,12345AB0000001,Silver," + ("9" * 5000) + ",1.0,10",
+            ],
+        ),
+        "dup_rows": make_csv(
+            hdr,
+            [
+                "42077,12345AB0000001,Silver,500.00,5.0,100",
+                "42077,12345AB0000001,Silver,500.00,5.0,100",
+            ],
+        ),
+        "negative_and_zero": make_csv(
+            hdr,
+            [
+                "42077,12345AB0000001,Silver,-50.00,-1.5,-5",
+            ],
+        ),
     }
     for name, payload in cases.items():
         try:
@@ -75,7 +95,14 @@ def test_guard_chaos() -> None:
     ledger = DarkPatternLedger(":memory:", alert_sink=alerts.append)
     insurers = ["Keystone Shield Health", "", "X" * 300, "Ünïcödé Insurer", "A|B"]
     codes = ["99214", "", "Z" * 500, "27447", "00000"]
-    reasons = ["", "OTHER", "N/A", "x" * 9000, "Medical necessity documentation missing", "SEE NOTES"]
+    reasons = [
+        "",
+        "OTHER",
+        "N/A",
+        "x" * 9000,
+        "Medical necessity documentation missing",
+        "SEE NOTES",
+    ]
     carc_opts = ["", "CARC-50", "OA-23", "garbage!!", "C" * 100]
     total_hits = 0
     for i in range(300):
@@ -89,7 +116,7 @@ def test_guard_chaos() -> None:
             paid_amount=Decimal(rnd.choice(["0", "50.00", "999.00"])),
             denial_reason=rnd.choice(reasons),
             carc_code=rnd.choice(carc_opts),
-            raw_narrative=rnd.choice(["", "("*20000, "EXPIRED claim", "y" * 5000]),
+            raw_narrative=rnd.choice(["", "(" * 20000, "EXPIRED claim", "y" * 5000]),
         )
         hits = ledger.audit_claim(rec)
         total_hits += len(hits)
@@ -98,7 +125,9 @@ def test_guard_chaos() -> None:
     assert totals["total_hits"] == total_hits, (totals, total_hits)
     assert len(alerts) == total_hits, "every hit must emit exactly one loud alert"
     assert totals["total_hits"] > 0
-    print(f"  guard fuzz: 300 records -> {total_hits} loud hits, parity alerts==hits OK, totals={totals}")
+    print(
+        f"  guard fuzz: 300 records -> {total_hits} loud hits, parity alerts==hits OK, totals={totals}"
+    )
 
 
 if __name__ == "__main__":

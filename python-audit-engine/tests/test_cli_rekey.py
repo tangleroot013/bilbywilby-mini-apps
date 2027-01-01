@@ -12,12 +12,14 @@ SRC_DIR = pathlib.Path(__file__).resolve().parents[1] / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-import cli  # noqa: E402
-from schema import KeyRing, tokenize_pii  # noqa: E402
+import cli
+from schema import KeyRing, tokenize_pii
 
 
 class TestCliRekey(unittest.TestCase):
-    def _write_fixture_files(self, root: pathlib.Path) -> tuple[pathlib.Path, pathlib.Path, pathlib.Path]:
+    def _write_fixture_files(
+        self, root: pathlib.Path
+    ) -> tuple[pathlib.Path, pathlib.Path, pathlib.Path]:
         keyring_data = {
             "active_key_id": "k-2026-q1",
             "keys": {

@@ -5,10 +5,11 @@ All statutory thresholds are loaded from the bundled real-world dataset
 embedded fallback values verified on 2026-12-25). No external dependencies;
 safe for Chaquopy arm64-v8a packaging.
 """
+
 from __future__ import annotations
 
 import json
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -103,13 +104,15 @@ def evaluate_audit_json(request_json: str) -> str:
             return _error_payload(claim_id, "SCHEMA_MISMATCH", "Unsupported request schema_version")
 
         service_date = date.fromisoformat(str(req["service_date"]))
-        deadline_date = date(service_date.year + SOL_LIMIT_YEARS, service_date.month, service_date.day)
+        deadline_date = date(
+            service_date.year + SOL_LIMIT_YEARS, service_date.month, service_date.day
+        )
         days_remaining = (deadline_date - date.today()).days
 
         payload = {
             "schema_version": SCHEMA_VERSION,
             "claim_id": claim_id,
-            "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "generated_at_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "status": "ok",
             "sol": {
                 "statute": SOL_STATUTE,
@@ -123,7 +126,7 @@ def evaluate_audit_json(request_json: str) -> str:
             "error": None,
         }
         return json.dumps(payload, separators=(",", ":"))
-    except Exception as exc:  # noqa: BLE001
+    except Exception as exc:
         return _error_payload(claim_id, "AUDIT_FAILURE", type(exc).__name__)
 
 
@@ -132,7 +135,7 @@ def _error_payload(claim_id: str, code: str, message: str) -> str:
         {
             "schema_version": SCHEMA_VERSION,
             "claim_id": claim_id,
-            "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "generated_at_utc": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "status": "error",
             "sol": None,
             "findings": [],

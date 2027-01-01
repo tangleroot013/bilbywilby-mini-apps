@@ -18,8 +18,12 @@ def _load_renderer():
 
 def test_render_question_notice_uses_finding_and_citations():
     mod = _load_renderer()
-    case = json.loads((ROOT / "data-pond/sample-case/sample_bill_denial.json").read_text(encoding="utf-8"))
-    finding = json.loads((ROOT / "data-pond/sample-case/sample_finding.json").read_text(encoding="utf-8"))
+    case = json.loads(
+        (ROOT / "data-pond/sample-case/sample_bill_denial.json").read_text(encoding="utf-8")
+    )
+    finding = json.loads(
+        (ROOT / "data-pond/sample-case/sample_finding.json").read_text(encoding="utf-8")
+    )
     draft = mod.render_question_notice(case=case, finding=finding)
 
     assert draft.template_id == "TEMPLATE_QUESTION_1"

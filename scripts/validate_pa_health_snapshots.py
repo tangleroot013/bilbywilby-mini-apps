@@ -4,6 +4,7 @@
 Zero external dependencies. Validates against schemas/pa_health_snapshot.schema.json
 (Draft 2020-12 subset) and the program-specific 2027 semantic rules.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -12,7 +13,7 @@ import os
 import re
 import sys
 import tempfile
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -57,7 +58,9 @@ def _type_matches(value: Any, expected: str) -> bool:
     }[expected](value)
 
 
-def check_schema(instance: Any, schema: dict[str, Any], root: dict[str, Any], path: str = "$") -> list[str]:
+def check_schema(
+    instance: Any, schema: dict[str, Any], root: dict[str, Any], path: str = "$"
+) -> list[str]:
     """Minimal deterministic Draft 2020-12 subset validator."""
     errors: list[str] = []
     if "$ref" in schema:
@@ -111,7 +114,9 @@ def check_schema(instance: Any, schema: dict[str, Any], root: dict[str, Any], pa
     if isinstance(instance, list):
         if "minItems" in schema and len(instance) < schema["minItems"]:
             errors.append(f"{path}: fewer than minItems {schema['minItems']}")
-        if schema.get("uniqueItems") and len(instance) != len({json.dumps(x, sort_keys=True) for x in instance}):
+        if schema.get("uniqueItems") and len(instance) != len(
+            {json.dumps(x, sort_keys=True) for x in instance}
+        ):
             errors.append(f"{path}: duplicate items")
         item_schema = schema.get("items")
         if item_schema:
@@ -183,13 +188,18 @@ def semantic_checks(rec: dict[str, Any], today: date) -> list[str]:
 
     if program == "MEDICAID_MA":
         if eff_d and eff_d >= date(2027, 1, 1) and "retroactive_months_expansion" in params:
-            if params["retroactive_months_expansion"] != 1 or params.get("retroactive_months_other") != 2:
+            if (
+                params["retroactive_months_expansion"] != 1
+                or params.get("retroactive_months_other") != 2
+            ):
                 err("post-2027 MA retroactive windows must be 1 month expansion / 2 months other")
 
     if program == "PENNIE":
         blob = json.dumps(rec, ensure_ascii=True)
         if FORBIDDEN_EXTERNAL_REVIEW_CITATION in blob:
-            err("PENNIE record cites 45 CFR § 155.1025 for external review; use 45 CFR § 147.136 or 40 P.S. § 991.2164e")
+            err(
+                "PENNIE record cites 45 CFR § 155.1025 for external review; use 45 CFR § 147.136 or 40 P.S. § 991.2164e"
+            )
 
     if program == "CHIP":
         fpig = params.get("fpig_effective_date")
@@ -200,30 +210,49 @@ def semantic_checks(rec: dict[str, Any], today: date) -> list[str]:
     if program == "MEDICARE" and layer == "MUTABLE_THRESHOLD":
         cite = rec.get("authority_citation", "")
         if not re.search(r"CMS-4\d{3}-F\d", cite):
-            err("MEDICARE MUTABLE_THRESHOLD requires rulemaking docket ID (e.g., CMS-4208-F3 / CMS-4212-F)")
+            err(
+                "MEDICARE MUTABLE_THRESHOLD requires rulemaking docket ID (e.g., CMS-4208-F3 / CMS-4212-F)"
+            )
 
     # Appeal clock consistency
     ad = rec.get("appeal_deadlines")
     if ad:
-        for key in ("eligibility_appeal", "aid_paid_pending", "internal_plan_appeal", "external_review"):
+        for key in (
+            "eligibility_appeal",
+            "aid_paid_pending",
+            "internal_plan_appeal",
+            "external_review",
+        ):
             rule = ad.get(key, {})
             if rule.get("clock_basis") == "RECEIPT_DATE_PRESUMED_5D":
                 off = rule.get("presumed_receipt_offset_days")
                 if off is None or off < 1:
-                    err(f"appeal_deadlines.{key}: RECEIPT_DATE_PRESUMED_5D requires presumed_receipt_offset_days >= 1")
+                    err(
+                        f"appeal_deadlines.{key}: RECEIPT_DATE_PRESUMED_5D requires presumed_receipt_offset_days >= 1"
+                    )
 
     # Program venue guard & Medicare AIC check
     ev = rec.get("escalation_venue")
     if ev:
-        if program in {"MEDICAID_MA", "CHIP"} and ev.get("excludes_pid_external_review") is not True:
+        if (
+            program in {"MEDICAID_MA", "CHIP"}
+            and ev.get("excludes_pid_external_review") is not True
+        ):
             err("escalation_venue.excludes_pid_external_review must be true for MEDICAID_MA/CHIP")
         for stage in ev.get("stages", []):
-            if program == "MEDICARE" and stage.get("venue_type") in {"OMHA_ALJ", "FEDERAL_DISTRICT_COURT"}:
+            if program == "MEDICARE" and stage.get("venue_type") in {
+                "OMHA_ALJ",
+                "FEDERAL_DISTRICT_COURT",
+            }:
                 aic = stage.get("amount_in_controversy_usd")
                 year = eff_d.year if eff_d else today.year
-                required = 200 if stage["venue_type"] == "OMHA_ALJ" else (2000 if year >= 2027 else 1960)
+                required = (
+                    200 if stage["venue_type"] == "OMHA_ALJ" else (2000 if year >= 2027 else 1960)
+                )
                 if aic is None or float(aic) < required:
-                    err(f"Medicare {stage['venue_type']} requires amount_in_controversy_usd >= {required} for {year}")
+                    err(
+                        f"Medicare {stage['venue_type']} requires amount_in_controversy_usd >= {required} for {year}"
+                    )
     return errors
 
 
@@ -265,7 +294,9 @@ def validate_dir(snapshots_dir: Path, today: date) -> list[str]:
         sid = rec.get("snapshot_id")
         if isinstance(sid, str):
             if sid in seen_ids:
-                errors.append(f"{path.name}: duplicate snapshot_id {sid!r} (also in {seen_ids[sid]})")
+                errors.append(
+                    f"{path.name}: duplicate snapshot_id {sid!r} (also in {seen_ids[sid]})"
+                )
             seen_ids[sid] = path.name
     return errors
 
@@ -273,7 +304,9 @@ def validate_dir(snapshots_dir: Path, today: date) -> list[str]:
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description="Validate PA public health 2027 snapshots")
     parser.add_argument("directory", nargs="?", default=str(SNAPSHOTS_DIR))
-    parser.add_argument("--today", default=None, help="Override run date (YYYY-MM-DD) for freshness checks")
+    parser.add_argument(
+        "--today", default=None, help="Override run date (YYYY-MM-DD) for freshness checks"
+    )
     args = parser.parse_args(argv[1:])
     today = date.fromisoformat(args.today) if args.today else date.today()
     errors = validate_dir(Path(args.directory), today)
@@ -283,7 +316,9 @@ def main(argv: list[str]) -> int:
             print(f"  - {e}", file=sys.stderr)
         return 1
     count = len(list(Path(args.directory).glob("*.json")))
-    print(f"PASS: {count} PA health snapshots validated (schema + semantic rules, run date {today.isoformat()})")
+    print(
+        f"PASS: {count} PA health snapshots validated (schema + semantic rules, run date {today.isoformat()})"
+    )
     return 0
 
 

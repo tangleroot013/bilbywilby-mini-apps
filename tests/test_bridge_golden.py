@@ -38,7 +38,9 @@ def test_ok_golden_fixture_matches_contract() -> None:
 
 
 def test_schema_mismatch_returns_error_envelope() -> None:
-    golden_err = json.loads((FIXTURES_DIR / "audit_bundle_error.v1.json").read_text(encoding="utf-8"))
+    golden_err = json.loads(
+        (FIXTURES_DIR / "audit_bundle_error.v1.json").read_text(encoding="utf-8")
+    )
     bad_request = json.dumps(
         {
             "schema_version": 999,

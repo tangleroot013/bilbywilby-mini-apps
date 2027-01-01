@@ -33,22 +33,14 @@ def config(**kwargs) -> AuditConfig:
 
 class AddYearsTests(unittest.TestCase):
     def test_regular_date(self):
-        self.assertEqual(
-            add_years(dt.date(2020, 1, 15), 4), dt.date(2024, 1, 15)
-        )
+        self.assertEqual(add_years(dt.date(2020, 1, 15), 4), dt.date(2024, 1, 15))
 
     def test_leap_day_clamps_to_feb_28(self):
-        self.assertEqual(
-            add_years(dt.date(2024, 2, 29), 1), dt.date(2025, 2, 28)
-        )
+        self.assertEqual(add_years(dt.date(2024, 2, 29), 1), dt.date(2025, 2, 28))
 
     def test_leap_day_into_leap_year(self):
-        self.assertEqual(
-            add_years(dt.date(2024, 2, 29), 2), dt.date(2026, 2, 28)
-        )
-        self.assertEqual(
-            add_years(dt.date(2020, 2, 29), 4), dt.date(2024, 2, 29)
-        )
+        self.assertEqual(add_years(dt.date(2024, 2, 29), 2), dt.date(2026, 2, 28))
+        self.assertEqual(add_years(dt.date(2020, 2, 29), 4), dt.date(2024, 2, 29))
 
     def test_zero_years(self):
         value = dt.date(2024, 2, 29)
@@ -82,9 +74,7 @@ class StatuteOfLimitationsTests(unittest.TestCase):
     def test_anniversary_is_flagged(self):
         # Conservative: the exact anniversary is treated as expired.
         record = make_record(date_of_service=dt.date(2020, 1, 15))
-        [finding] = rule_statute_of_limitations(
-            record, config(as_of=dt.date(2024, 1, 15))
-        )
+        [finding] = rule_statute_of_limitations(record, config(as_of=dt.date(2024, 1, 15)))
         self.assertEqual(finding.code, "SOL-EXPIRED")
 
     def test_last_payment_restarts_period(self):
@@ -102,9 +92,7 @@ class StatuteOfLimitationsTests(unittest.TestCase):
             date_of_service=dt.date(2019, 1, 1),
             last_payment_date=dt.date(2023, 1, 1),
         )
-        [finding] = rule_statute_of_limitations(
-            record, config(sol_restart_on_payment=False)
-        )
+        [finding] = rule_statute_of_limitations(record, config(sol_restart_on_payment=False))
         self.assertEqual(finding.code, "SOL-EXPIRED")
 
     def test_payment_before_accrual_does_not_restart(self):
@@ -123,9 +111,7 @@ class StatuteOfLimitationsTests(unittest.TestCase):
         self.assertIn("date_of_service date", finding.gaps)
 
     def test_missing_debt_section_reports_gap(self):
-        record = ClaimRecord(
-            record_id="R-SOL-2", source_type=SourceType.EOB
-        )
+        record = ClaimRecord(record_id="R-SOL-2", source_type=SourceType.EOB)
         [finding] = rule_statute_of_limitations(record, config())
         self.assertEqual(finding.code, "SOL-DATA")
         self.assertTrue(finding.gaps)

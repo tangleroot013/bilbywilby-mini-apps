@@ -25,7 +25,7 @@ from pathlib import Path
 from typing import Any
 
 from audit_engine import AuditConfig, AuditEngine, Severity
-from schema import ClaimRecord, KeyRing, PiiKeyError, PiiSanitizer, SchemaError, load_key_from_env
+from schema import ClaimRecord, KeyRing, PiiKeyError, PiiSanitizer, SchemaError
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -106,7 +106,7 @@ def run_rekey(
     timestamp: str,
     output_path: pathlib.Path | None = None,
 ) -> dict[str, Any]:
-    from schema import KeyRing, rekey_pii_token  # local import to avoid circularity
+    from schema import rekey_pii_token  # local import to avoid circularity
 
     keyring, keyring_sha256 = _load_keyring(keyring_path)
     records = _load_records(input_path)
@@ -224,7 +224,6 @@ def _load_keyring(keyring_path: pathlib.Path) -> tuple:
         else:
             raise ValueError(f"Unsupported key encoding for key_id {kid!r}")
     return KeyRing(active_key_id=active_key_id, keys=decoded_keys), digest
-
 
 
 if __name__ == "__main__":

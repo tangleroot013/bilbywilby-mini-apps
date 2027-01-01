@@ -82,11 +82,11 @@ class TestIngestPaRatingData(unittest.TestCase):
 
     def test_decimal_rounding_and_aggregation(self) -> None:
         csv_text = (
-            "county_fips,hios_plan_id,metal_level,silver_benchmark,rate_change_pct,enrollment\n"
-            "42077,33871PA0010001,Silver,$410.125,5.1255%,120\n"
-            "42077,33871PA0010002,Silver,$410.126,5.1256%,80\n"
-            "42077,33871PA0010003,Bronze,$320.000,2.0000%,500\n"
-        ).encode("utf-8")
+            b"county_fips,hios_plan_id,metal_level,silver_benchmark,rate_change_pct,enrollment\n"
+            b"42077,33871PA0010001,Silver,$410.125,5.1255%,120\n"
+            b"42077,33871PA0010002,Silver,$410.126,5.1256%,80\n"
+            b"42077,33871PA0010003,Bronze,$320.000,2.0000%,500\n"
+        )
 
         parsed = ingest.parse_records(csv_text, provenance="PENNIE_SBE_PUF")
         self.assertEqual(len(parsed), 3)
@@ -101,7 +101,9 @@ class TestIngestPaRatingData(unittest.TestCase):
         rec = aggregated["county_hios_records"][0]
         self.assertEqual(rec["county_fips"], "42077")
         self.assertEqual(rec["hios_issuer_id"], "33871")
-        self.assertEqual(rec["hios_plan_ids"], ["33871PA0010001", "33871PA0010002", "33871PA0010003"])
+        self.assertEqual(
+            rec["hios_plan_ids"], ["33871PA0010001", "33871PA0010002", "33871PA0010003"]
+        )
         # Average of 410.13 and 410.13 is 410.13; average of 5.1255, 5.1256, 2.0000 is 4.0837
         self.assertEqual(rec["silver_benchmark"], "410.13")
         self.assertEqual(rec["rate_change_pct"], "4.0837")
@@ -121,8 +123,7 @@ class TestIngestPaRatingData(unittest.TestCase):
                 encoding="utf-8",
             )
             pid_csv.write_text(
-                "county_fips,hios_issuer_id,rate_change_pct\n"
-                "42077,33871,12.3456\n",
+                "county_fips,hios_issuer_id,rate_change_pct\n42077,33871,12.3456\n",
                 encoding="utf-8",
             )
 
@@ -143,7 +144,9 @@ class TestIngestPaRatingData(unittest.TestCase):
             self.assertEqual(mode, 0o600)
 
             # Ensure no leftover temp files remain in target directory
-            leftovers = [p.name for p in out_json.parent.iterdir() if p.name != "live_rating_seed.json"]
+            leftovers = [
+                p.name for p in out_json.parent.iterdir() if p.name != "live_rating_seed.json"
+            ]
             self.assertEqual(leftovers, [])
 
             payload = json.loads(out_json.read_text(encoding="utf-8"))

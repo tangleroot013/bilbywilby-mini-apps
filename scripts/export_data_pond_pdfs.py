@@ -9,6 +9,7 @@ page-numbered PDFs with clickable source URLs in data-pond/pdf/:
   - Primary_Source_Data_Pond_Complete.pdf
   - Category_<category>.pdf (one per category)
 """
+
 from __future__ import annotations
 
 import json
@@ -61,7 +62,9 @@ class PDFDoc:
         return len(self.pages)
 
     def _line(self, y: float) -> None:
-        self.pages[-1].append(f"0.7 0.7 0.7 RG 0.6 w {MARGIN_L} {y:.2f} m {PAGE_W - MARGIN_R} {y:.2f} l S")
+        self.pages[-1].append(
+            f"0.7 0.7 0.7 RG 0.6 w {MARGIN_L} {y:.2f} m {PAGE_W - MARGIN_R} {y:.2f} l S"
+        )
 
     def _raw_text(
         self,
@@ -80,9 +83,7 @@ class PDFDoc:
             f"1 0 0 1 {x:.2f} {y:.2f} Tm ({clean}) Tj ET"
         )
         if uri:
-            rect = (
-                f"{x:.2f} {y - 2:.2f} {x + width:.2f} {y + size + 2:.2f}"
-            )
+            rect = f"{x:.2f} {y - 2:.2f} {x + width:.2f} {y + size + 2:.2f}"
             link_uri = pdf_escape(uri)
             self.annotations[-1].append(
                 f"<< /Type /Annot /Subtype /Link /Rect [{rect}] /Border [0 0 0] "
@@ -118,7 +119,9 @@ class PDFDoc:
 
     def add_paragraph(self, text: str, size: float = 9.5, indent: float = 0.0) -> None:
         width = max(int((CONTENT_W - indent) / (size * 0.5)), 30)
-        for line in textwrap.wrap(text, width=width, break_long_words=True, break_on_hyphens=False) or [""]:
+        for line in textwrap.wrap(
+            text, width=width, break_long_words=True, break_on_hyphens=False
+        ) or [""]:
             self._ensure(size + 6)
             self._raw_text(MARGIN_L + indent, self.y, line, "F1", size)
             self.y -= size + 4
@@ -126,7 +129,9 @@ class PDFDoc:
     def add_labeled(self, label: str, value: str) -> None:
         prefix = f"{label}: "
         width = max(int(CONTENT_W / (9.0 * 0.5)), 30)
-        lines = textwrap.wrap(prefix + value, width=width, break_long_words=True, break_on_hyphens=False) or [""]
+        lines = textwrap.wrap(
+            prefix + value, width=width, break_long_words=True, break_on_hyphens=False
+        ) or [""]
         for i, line in enumerate(lines):
             self._ensure(15)
             url_match = re.search(r"https?://\S+", line)
@@ -134,7 +139,7 @@ class PDFDoc:
             if i == 0 and line.startswith(prefix):
                 self._raw_text(MARGIN_L, self.y, prefix, "F2", 9, (0.10, 0.25, 0.40))
                 self._raw_text(
-                    MARGIN_L + len(prefix) * 9 * 0.5, self.y, line[len(prefix):], "F1", 9, uri=uri
+                    MARGIN_L + len(prefix) * 9 * 0.5, self.y, line[len(prefix) :], "F1", 9, uri=uri
                 )
             else:
                 self._raw_text(MARGIN_L, self.y, line, "F1", 9, uri=uri)
@@ -142,16 +147,18 @@ class PDFDoc:
 
     def add_source(self, entry: dict, show_laymans: bool = True) -> None:
         self._ensure(60)
-        self._raw_text(MARGIN_L, self.y, f"[{entry['id']}]  {entry['title']}", "F2", 10.5, (0.08, 0.20, 0.35))
+        self._raw_text(
+            MARGIN_L, self.y, f"[{entry['id']}]  {entry['title']}", "F2", 10.5, (0.08, 0.20, 0.35)
+        )
         self.y -= 15
         self.add_labeled("APA 7th", entry["apa_7th"])
         self.add_paragraph("", size=4)
         if show_laymans:
-            l = entry["laymans_terms"]
-            self.add_labeled("In plain English, what it is", l["what_it_is"])
-            self.add_labeled("What it can tell you", l["what_it_can_tell_you"])
-            self.add_labeled("What you can do with it", l["what_you_can_do_with_it"])
-            self.add_labeled("Best for", l["best_for"])
+            length_bytes = entry["laymans_terms"]
+            self.add_labeled("In plain English, what it is", length_bytes["what_it_is"])
+            self.add_labeled("What it can tell you", length_bytes["what_it_can_tell_you"])
+            self.add_labeled("What you can do with it", length_bytes["what_you_can_do_with_it"])
+            self.add_labeled("Best for", length_bytes["best_for"])
         self._ensure(16)
         self._raw_text(MARGIN_L, self.y, "URL: ", "F2", 8.5, (0.10, 0.25, 0.40))
         url_x = MARGIN_L + 28
@@ -169,8 +176,12 @@ class PDFDoc:
         # 1: Catalog, 2: Pages root, 3: F1 Helvetica, 4: F2 Helvetica-Bold
         add_obj(b"<< /Type /Catalog /Pages 2 0 R >>")
         pages_obj_idx = add_obj(b"")
-        add_obj(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>")
-        add_obj(b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>")
+        add_obj(
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"
+        )
+        add_obj(
+            b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"
+        )
 
         page_ids: list[int] = []
         for idx, (ops, annots) in enumerate(zip(self.pages, self.annotations), start=1):
@@ -185,9 +196,7 @@ class PDFDoc:
             )
             stream = ("\n".join(ops) + "\n").encode("latin-1")
             content_id = add_obj(
-                f"<< /Length {len(stream)} >>\nstream\n".encode("ascii")
-                + stream
-                + b"endstream"
+                f"<< /Length {len(stream)} >>\nstream\n".encode("ascii") + stream + b"endstream"
             )
             annots_ref = ""
             if annots:
@@ -217,8 +226,7 @@ class PDFDoc:
         for off in offsets[1:]:
             out += f"{off:010d} 00000 n \n".encode("ascii")
         out += (
-            f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\n"
-            f"startxref\n{xref_pos}\n%%EOF\n"
+            f"trailer\n<< /Size {len(objects) + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n"
         ).encode("ascii")
         path.write_bytes(bytes(out))
         path.chmod(0o600)
@@ -241,7 +249,10 @@ def build_all() -> list[Path]:
     for name, desc in [
         ("APA_Reference_List.pdf", "Alphabetized APA 7th-edition reference list"),
         ("LAYMANS_GUIDE.pdf", "Plain-language explanation of what each source can tell or do"),
-        ("Primary_Source_Data_Pond_Complete.pdf", "All sources: APA citations, plain-language use, and URLs"),
+        (
+            "Primary_Source_Data_Pond_Complete.pdf",
+            "All sources: APA citations, plain-language use, and URLs",
+        ),
     ]:
         doc.add_labeled(name, desc)
     doc.add_heading("Categories", 1)
@@ -264,7 +275,9 @@ def build_all() -> list[Path]:
     doc.add_paragraph(
         f"{len(sources)} approved primary sources, alphabetized by authoring body. Verified {catalog['verified_on']}."
     )
-    for s in sorted(sources, key=lambda x: (x["author"].casefold(), x["year"], x["title"].casefold())):
+    for s in sorted(
+        sources, key=lambda x: (x["author"].casefold(), x["year"], x["title"].casefold())
+    ):
         doc.add_labeled(s["id"], s["apa_7th"])
     p = PDF_DIR / "APA_Reference_List.pdf"
     doc.save(p)
@@ -273,16 +286,18 @@ def build_all() -> list[Path]:
     # 3. LAYMANS_GUIDE.pdf
     doc = PDFDoc("Primary Source Data Pond - Layman's Guide", "Layman's Guide")
     doc.add_title("Layman's Guide: What Each Source Can Tell or Do")
-    doc.add_paragraph("Plain-English explanations of all approved primary sources with APA 7th citations.")
+    doc.add_paragraph(
+        "Plain-English explanations of all approved primary sources with APA 7th citations."
+    )
     for cat, title in categories.items():
         doc.add_heading(title, 1)
         for s in [x for x in sources if x["category"] == cat]:
             doc.add_heading(f"{s['id']} - {s['title']}", 2)
-            l = s["laymans_terms"]
-            doc.add_labeled("In plain English, what it is", l["what_it_is"])
-            doc.add_labeled("What it can tell you", l["what_it_can_tell_you"])
-            doc.add_labeled("What you can do with it", l["what_you_can_do_with_it"])
-            doc.add_labeled("Best for", l["best_for"])
+            length_bytes = s["laymans_terms"]
+            doc.add_labeled("In plain English, what it is", length_bytes["what_it_is"])
+            doc.add_labeled("What it can tell you", length_bytes["what_it_can_tell_you"])
+            doc.add_labeled("What you can do with it", length_bytes["what_you_can_do_with_it"])
+            doc.add_labeled("Best for", length_bytes["best_for"])
             doc.add_labeled("APA 7th", s["apa_7th"])
     p = PDF_DIR / "LAYMANS_GUIDE.pdf"
     doc.save(p)
@@ -308,7 +323,9 @@ def build_all() -> list[Path]:
         group = [s for s in sources if s["category"] == cat]
         doc = PDFDoc(f"Data Pond - {title}", cat)
         doc.add_title(title)
-        doc.add_paragraph(f"{len(group)} approved primary sources | APA 7th edition | Verified {catalog['verified_on']}")
+        doc.add_paragraph(
+            f"{len(group)} approved primary sources | APA 7th edition | Verified {catalog['verified_on']}"
+        )
         for s in group:
             doc.add_source(s, show_laymans=True)
         p = PDF_DIR / f"Category_{cat}.pdf"

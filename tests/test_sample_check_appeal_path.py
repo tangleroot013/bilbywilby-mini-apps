@@ -8,11 +8,20 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_sample_check_appeal_path_renders_finding_and_letter():
     # regenerate deterministically
-    r = subprocess.run([sys.executable, str(ROOT / "scripts/render_sample_question_letter.py")], cwd=ROOT, capture_output=True, text=True)
+    r = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/render_sample_question_letter.py")],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
     assert r.returncode == 0, r.stdout + r.stderr
 
-    case = json.loads((ROOT / "data-pond/sample-case/sample_bill_denial.json").read_text(encoding="utf-8"))
-    finding = json.loads((ROOT / "data-pond/sample-case/sample_finding.json").read_text(encoding="utf-8"))
+    case = json.loads(
+        (ROOT / "data-pond/sample-case/sample_bill_denial.json").read_text(encoding="utf-8")
+    )
+    finding = json.loads(
+        (ROOT / "data-pond/sample-case/sample_finding.json").read_text(encoding="utf-8")
+    )
     letter = (ROOT / "data-pond/sample-case/sample_question_letter.md").read_text(encoding="utf-8")
 
     assert case["synthetic"] is True
@@ -20,7 +29,10 @@ def test_sample_check_appeal_path_renders_finding_and_letter():
     why = finding["why_this_flag"]
     assert why["inputs"]["bill_total_usd"] == "400.00"
     assert why["inputs"]["eob_patient_responsibility_usd"] == "50.00"
-    assert "400.00 (bill total) - 50.00 (EOB patient responsibility) = 350.00 difference" == why["arithmetic"]
+    assert (
+        why["arithmetic"]
+        == "400.00 (bill total) - 50.00 (EOB patient responsibility) = 350.00 difference"
+    )
     assert why["citations"]
     ids = {c["id"] for c in why["citations"]}
     assert "PS-037" in ids

@@ -3,12 +3,11 @@ from __future__ import annotations
 import json
 import os
 import tempfile
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from dark_pattern_guard import DarkPatternLedger
-
 
 PUBLIC_AUDIT_BANNER_HEADLINE = (
     "PUBLIC AUDIT ALERT: DATA POISONING, DARK PATTERNS & REDOS DETECTION ACTIVE"
@@ -41,7 +40,12 @@ def apply_public_suppression(
     eligible = eligible_counts or {}
 
     def n_for(item: dict[str, Any]) -> int:
-        return int(eligible.get(_cell_key(item["insurer_name"], item["service_date"], item["medical_code"]), 0) or 0)
+        return int(
+            eligible.get(
+                _cell_key(item["insurer_name"], item["service_date"], item["medical_code"]), 0
+            )
+            or 0
+        )
 
     suppressed_keys: set[str] = {
         _cell_key(i["insurer_name"], i["service_date"], i["medical_code"])
@@ -60,15 +64,22 @@ def apply_public_suppression(
             if _cell_key(i["insurer_name"], i["service_date"], i["medical_code"]) in suppressed_keys
         }
         group_visible = [
-            i for i in group_items
-            if _cell_key(i["insurer_name"], i["service_date"], i["medical_code"]) not in suppressed_keys
+            i
+            for i in group_items
+            if _cell_key(i["insurer_name"], i["service_date"], i["medical_code"])
+            not in suppressed_keys
         ]
         group_visible_cells = {
-            _cell_key(i["insurer_name"], i["service_date"], i["medical_code"]) for i in group_visible
+            _cell_key(i["insurer_name"], i["service_date"], i["medical_code"])
+            for i in group_visible
         }
         if len(group_suppressed_cells) == 1 and len(group_visible_cells) >= 2:
             smallest = min(group_visible, key=n_for)
-            suppressed_keys.add(_cell_key(smallest["insurer_name"], smallest["service_date"], smallest["medical_code"]))
+            suppressed_keys.add(
+                _cell_key(
+                    smallest["insurer_name"], smallest["service_date"], smallest["medical_code"]
+                )
+            )
 
     visible: list[dict[str, Any]] = []
     for item in items:
@@ -76,12 +87,17 @@ def apply_public_suppression(
         if key in suppressed_keys:
             continue
         n = n_for(item)
-        visible.append({
-            **item,
-            "eligible_claims": n,
-            "prevalence_rate": round(item["hit_count"] / n, 4) if n >= 11 else None,
-        })
-    suppressed_cells = len({ _cell_key(i["insurer_name"], i["service_date"], i["medical_code"]) for i in items } & suppressed_keys)
+        visible.append(
+            {
+                **item,
+                "eligible_claims": n,
+                "prevalence_rate": round(item["hit_count"] / n, 4) if n >= 11 else None,
+            }
+        )
+    suppressed_cells = len(
+        {_cell_key(i["insurer_name"], i["service_date"], i["medical_code"]) for i in items}
+        & suppressed_keys
+    )
     return visible, suppressed_cells
 
 
@@ -125,10 +141,12 @@ def build_prevalence_ui_payload(
     }
     distinct_insurers = sorted({item["insurer_name"] for item in items if item.get("insurer_name")})
     distinct_codes = sorted({item["medical_code"] for item in items if item.get("medical_code")})
-    distinct_categories = sorted({item["trap_category"] for item in items if item.get("trap_category")})
+    distinct_categories = sorted(
+        {item["trap_category"] for item in items if item.get("trap_category")}
+    )
 
     return {
-        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "generated_at_utc": datetime.now(UTC).isoformat(),
         "banner": {
             "headline": PUBLIC_AUDIT_BANNER_HEADLINE,
             "body": PUBLIC_AUDIT_BANNER_BODY,
@@ -160,7 +178,9 @@ def write_prevalence_ui_json(
     target = Path(out_path)
     target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     payload = build_prevalence_ui_payload(ledger, eligible_counts=eligible_counts)
-    fd, tmp_name = tempfile.mkstemp(prefix=".prevalence_ui_", suffix=".json", dir=str(target.parent))
+    fd, tmp_name = tempfile.mkstemp(
+        prefix=".prevalence_ui_", suffix=".json", dir=str(target.parent)
+    )
     try:
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
             json.dump(payload, handle, indent=2, sort_keys=True)
